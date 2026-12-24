@@ -32,13 +32,13 @@ public class LifecycleRepository {
     public void transfer(UUID family,UUID owner){db.update("update families set creator=? where id=?",owner,family);db.update("update members set role='OWNER' where family=? and account=?",family,owner);}
     public void dissolve(UUID family){
         db.update("update items set family=null where family=?",family);
-        for(String table:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels"))
+        for(String table:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels","saved_scenarios"))
             db.update("update "+table+" set family=null,version=version+1,updated_at=current_timestamp where family=?",family);
         db.update("delete from families where id=?",family);
     }
     public List<UUID> eraseRecords(UUID me){
         db.update("delete from family_invites where email=(select email from accounts where id=?)",me);
-        for(String table:List.of("items","ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels"))
+        for(String table:List.of("items","ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels","saved_scenarios"))
             db.update("delete from "+table+" where owner_id=?",me);
         for(String table:List.of("test_feeds","outbox","reminders"))db.update("delete from "+table+" where account=?",me);
         return db.queryForList("select id from account_tokens where account=?",UUID.class,me);
@@ -48,5 +48,5 @@ public class LifecycleRepository {
     public void expiredSessions(){db.update("delete from auth_sessions where expires_at<=current_timestamp");}
     public List<UUID> expiredTokens(){return db.queryForList("select id from account_tokens where used_at is not null or expires_at<=current_timestamp for update",UUID.class);}
     public void deleteToken(UUID id){db.update("delete from account_tokens where id=?",id);}
+    public List<UUID> notificationIds(UUID account){return db.queryForList("select id from notification_outbox where account=?",UUID.class,account);}
 }
-

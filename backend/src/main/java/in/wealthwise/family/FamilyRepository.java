@@ -14,7 +14,7 @@ public class FamilyRepository {
     public void transfer(UUID family,UUID from,UUID to){db.update("update families set creator=? where id=? and creator=?",to,family,from);setRole(family,from,"MEMBER");setRole(family,to,"OWNER");}
     public void close(UUID family){
         db.update("update items set family=null where family=?",family);
-        for(String t:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels"))
+        for(String t:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels","saved_scenarios"))
             db.update("update "+t+" set family=null,version=version+1,updated_at=current_timestamp where family=?",family);
         db.update("delete from members where family=?",family);db.update("delete from families where id=?",family);
     }
@@ -39,7 +39,7 @@ public class FamilyRepository {
     public Optional<UUID> memberFamily(UUID account){return db.queryForList("select family from members where account=? for update",UUID.class,account).stream().findFirst();}
     public void leave(UUID owner,UUID family){
         db.update("update items set family=null where owner_id=? and family=?",owner,family);
-        for(String t:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels"))
+        for(String t:List.of("ledger","goals","goal_contributions","budgets","loans","credit_cards","trades","price_quotes","exchange_rates","documents","document_chunks","transaction_labels","saved_scenarios"))
             db.update("update "+t+" set family=null,version=version+1,updated_at=current_timestamp where owner_id=? and family=?",owner,family);
         db.update("delete from members where account=? and family=?",owner,family);
     }

@@ -215,12 +215,12 @@ async function boot(){
 }
 async function refresh(){
  const current=++epoch
- const [f,m,links]=await Promise.all([api('family'),api('reminders'),api('test-feed')])
+ const [f,m,links,notices,notificationPrefs]=await Promise.all([api('family'),api('reminders'),api('test-feed'),api('v1/notifications'),api('v1/notifications/preferences')])
  if(current!==epoch)return
  family=f;mail=m;feed=links[0]||{};if(!family.accepted)shared=false
- const [res,calcs]=await Promise.all([api('workspace?shared='+shared),api('v1/dashboard?scope='+(shared?'family':'personal')+'&month='+month+'&period='+period+'&displayCurrency='+currency)])
+ const [res,calcs,scenarios]=await Promise.all([api('workspace?shared='+shared),api('v1/dashboard?scope='+(shared?'family':'personal')+'&month='+month+'&period='+period+'&displayCurrency='+currency),api('v1/scenarios?scope='+(shared?'family':'personal'))])
  if(current!==epoch)return
- state=res;state.dashboard=calcs;state.ledger.sort((a,b)=>b.booked_on.localeCompare(a.booked_on))
+ state=res;state.dashboard=calcs;state.notifications=notices;state.notificationPrefs=notificationPrefs;state.scenarios=scenarios;state.ledger.sort((a,b)=>b.booked_on.localeCompare(a.booked_on))
  plan=null;render()
 }
 function go(i){if(tab!==i)scenarioSeq++;document.body.classList.remove('open');$('modal').close();tab=i;render();window.scrollTo(0,0)}
@@ -261,7 +261,7 @@ function render(){
  $('side').innerHTML=logo+'<nav>'+menu.map((v,i)=>(i===0||i===6||i===9?'<small>'+L(i===0?'Workspace':i===6?'Intelligence':'Manage')+'</small>':'')+B(ic(navIcons[i])+L(v)+(i===9&&family.accepted===false?' •':''),'go('+i+')',tab===i?'active':'')).join('')+'</nav><div class="promo"><strong>WealthWise AI</strong><p>'+L('Local workspace')+'</p>'+B('Sign out','endSession()','primary')+'</div>'
  const names=[L('Personal'),family.label||'']
  const extra=[0,1].includes(tab)&&!(shared&&family.role==='VIEWER')?B(ic('plus',17)+L('Add transaction'),'transaction()','primary'):''
- $('page').innerHTML=`<header class="row"><div class="flex" style="gap:0">${B(ic('menu'),"document.body.classList.add('open')",'plain mobile')}<div class="workspace"><span class="square">${ic('family')}</span><select aria-label="Workspace" onchange="switchSpace(this.value)">${options(family.accepted?['personal','family']:['personal'],shared?'family':'personal',names)}</select></div></div><div class="tools">${langSelect()}<select aria-label="Currency" onchange="prefs(language,this.value)">${options(codes,currency)}</select>${B(ic('bell'),'alerts()','plain '+(warnings().length?'bell':''))}${B(esc(me.email.slice(0,2).toUpperCase()),'go(11)','avatar')}</div></header><div class="wrap"><div class="row title"><div><h1>${L(tab===0?'Financial overview':menu[tab])}</h1><p class="sub">${esc(shared?family.label:me.email)} · ${L(shared?'Shared':'Personal')}</p></div><div class="flex"><input type="month" min="2000-01" max="2099-12" value="${month}" onchange="if(this.value&&this.validity.valid){month=this.value;params={};plan=null;refresh()}">${extra}</div></div><div id="content"></div><div class="foot">${L('Local workspace')} · ${L('Planning records use INR')} · ${L('Missing exchange rates prevent combined totals. Add manual rates in Settings.')}</div></div>`
+ $('page').innerHTML=`<header class="row"><div class="flex" style="gap:0">${B(ic('menu'),"document.body.classList.add('open')",'plain mobile')}<div class="workspace"><span class="square">${ic('family')}</span><select aria-label="Workspace" onchange="switchSpace(this.value)">${options(family.accepted?['personal','family']:['personal'],shared?'family':'personal',names)}</select></div></div><div class="tools">${langSelect()}<select aria-label="Currency" onchange="prefs(language,this.value)">${options(codes,currency)}</select>${B(ic('bell'),'alerts()','plain '+(warnings().length||(state.notifications||[]).some(x=>!x.read_at)?'bell':''))}${B(esc(me.email.slice(0,2).toUpperCase()),'go(11)','avatar')}</div></header><div class="wrap"><div class="row title"><div><h1>${L(tab===0?'Financial overview':menu[tab])}</h1><p class="sub">${esc(shared?family.label:me.email)} · ${L(shared?'Shared':'Personal')}</p></div><div class="flex"><input type="month" min="2000-01" max="2099-12" value="${month}" onchange="if(this.value&&this.validity.valid){month=this.value;params={};plan=null;refresh()}">${extra}</div></div><div id="content"></div><div class="foot">${L('Local workspace')} · ${L('Planning records use INR')} · ${L('Missing exchange rates prevent combined totals. Add manual rates in Settings.')}</div></div>`
  $('content').innerHTML=[overview,transactions,budgets,loans,goals,portfolio,simulator,assistant,insights,house,reports,settings][tab]()
  if(tab===6)calculate()
  window.wwMotion?.('view')
@@ -365,7 +365,8 @@ function warnings(){
  if(family.accepted===false)w.push(L('Family invitation'))
  return w
 }
-function alerts(){modal('Notifications',warnings().map(s=>note(s)).join('')+B('Settings','go(11)')+B('Family','go(9)'))}
+function alerts(){modal('Notifications',warnings().map(s=>note(s)).join('')+(state.notifications||[]).map(n=>note(esc(n.subject))+'<p>'+esc(n.body).replaceAll('\n','<br>')+'</p>'+(!n.read_at?B('Mark read',"readNotice('"+n.id+"')",'mini'):'')).join('')+B('Settings','go(11)')+B('Family','go(9)'))}
+async function readNotice(id){await api('v1/notifications/'+id+'/read','PATCH');await refresh();alerts()}
 function budgets(){
  return card('Monthly limits',B('New budget',"addRecord('budget')",'primary')+bud().map(x=>{
  const b=dash().budgets?.find(r=>r.id===x.id);const p=b?.ratio==null?0:b.ratio*100
@@ -417,8 +418,9 @@ async function calculate(){
  plan=result;params=p
  target.innerHTML=planReport()+card('Debt strategies',sub('Existing loans only. Minimums plus extra payment, with freed payments rolled forward.')+row('Monthly payments',inr(plan.paymentWithExtra))+table(['Strategy','Months','Interest'],['avalanche','snowball'].map(k=>[L(k==='avalanche'?'Highest rate first':'Smallest balance first'),plan[k].cleared?plan[k].months:'>600',inr(plan[k].interest)])))+
  (plan.experiment?card('Repayment experiment',note('Synthetic model only. This is not a lender decision or credit score.')+row('Simulated risk',pct(plan.experiment.estimate))+row('Precision',pct(plan.experiment.precision))+row('Recall',pct(plan.experiment.recall))+row('Brier',plan.experiment.brier.toFixed(3))+sub('Logistic regression · 5,000 synthetic training cases · 1,000 test cases')):'')+
- '<details class="card"><summary>'+L('Schedule')+'</summary>'+scheduleTable(plan.schedule)+'</details>'+B('Reports','go(10)','primary')
+ '<details class="card"><summary>'+L('Schedule')+'</summary>'+scheduleTable(plan.schedule)+'</details>'+B('Reports','go(10)','primary')+B('Save scenario','saveScenario()')
 }
+function saveScenario(){if(!plan)return;form('Save scenario',field('name','Name','text','Scenario','maxlength=120'),d=>api('v1/scenarios?scope='+(shared?'family':'personal'),'POST',{name:d.name,scenario:planBody({...params,late:params.late/100})}))}
 function planReport(){
  if(!plan)return ''
  let monthly=plan.series[0],ratio=plan.debtToIncome
@@ -482,8 +484,8 @@ async function downloadReport(){
  const a=document.createElement('a');a.download='WealthWise-'+month+'.pdf';a.href=URL.createObjectURL(await res.blob());a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function reports(){
- return group(B('Download PDF','downloadReport()','primary')+B('Print / Save PDF','printReport()')+B('What-if simulator','go(6)'))+sub('PDF uses English and original currencies. Print for other scripts and simulations.')+sub(today()+' · '+month+' · '+L(shared?'Shared':'Personal')+' · '+currency)+
- grid([stat('Income',money(income())),stat('Expenses',money(expenses())),stat('After payments',money(free()))])+card('Financial health',health())+card('Savings goals',goalList('all'))+planReport()+card('Transactions',table(['Date','Description','Original',currency],tx().map(x=>[x.booked_on,esc(x.description),signedMoney(x,x.amount,x.currency),signedMoney(x,amount(x))])))+sub('Missing exchange rates prevent combined totals. Add manual rates in Settings.')
+ return group(B('Download PDF','downloadReport()','primary')+B('Print / Save PDF','printReport()')+B('What-if simulator','go(6)'))+sub('PDF uses your account language, embedded fonts and scoped conversion data.')+sub(today()+' · '+month+' · '+L(shared?'Shared':'Personal')+' · '+currency)+
+ grid([stat('Income',money(income())),stat('Expenses',money(expenses())),stat('After payments',money(free()))])+card('Financial health',health())+card('Savings goals',goalList('all'))+planReport()+card('Saved scenarios',(state.scenarios||[]).map(x=>row(esc(x.name),esc(String(x.created_at).slice(0,10)))).join('')||empty())+card('Transactions',table(['Date','Description','Original',currency],tx().map(x=>[x.booked_on,esc(x.description),signedMoney(x,x.amount,x.currency),signedMoney(x,amount(x))])))+sub('Missing exchange rates prevent combined totals. Add manual rates in Settings.')
 }
 async function printReport(){
  const check=await api('workspace?shared='+shared)
@@ -494,10 +496,11 @@ function settings(){
  let enabled=mail.preference?.[0]?.enabled
  return card('Settings',row('Email',esc(me.email))+row('Language',langSelect())+row('Currency','<select onchange="prefs(language,this.value)">'+options(codes,currency)+'</select>')+group(B('Sign out','endSession()')+B('Refresh','refresh()')))+accountSection()+card('Currency',sub('INR per unit')+sub('Missing exchange rates prevent combined totals. Add manual rates in Settings.')+B('Set exchange rate',"addRecord('rate')")+
  codes.slice(1).map(c=>row(c,(dash().rates?.[c]?dash().rates[c].rate+' '+esc(dash().rates[c].rateSource)+' '+esc(dash().rates[c].rateDate):'Missing rate'))).join('')+items('rate').map(x=>row(esc(x.name)+' · '+esc(x.date),x.amount)+controls(x.id,x.owner)).join(''))+
- card('Email reminders',sub(mail.configured?'Test inbox configured':'Local test inbox · No external delivery')+B(enabled?'Disable':'Enable','reminder('+!enabled+')')+(mail.inbox||[]).map(x=>note(esc(x.sent_on)+' · '+esc(x.subject)+'<br>'+esc(x.body))).join(''))+
- card('Bank connections',note('Live banking and bureau data require approved providers. No accounts connected.')+group(B('Import CSV / PDF','upload(false)')+B('Add document','upload(true)'))+sub('Synthetic feed · Personal ledger only · Three sample expenses over 20 seconds')+B(feed.enabled?'Disconnect test feed':'Connect test feed','testBank('+!feed.enabled+')')+row('Last test event',feed.last_event?esc(new Date(feed.last_event).toLocaleString(language)):'—')+sub('Credit bureau · Example report only')+B('View synthetic report','bureau()'))+
+ card('Email reminders',B('Notification preferences','notificationPreferences()','mini')+sub(mail.configured?'Test inbox configured':'Local test inbox · No external delivery')+B(enabled?'Disable':'Enable','reminder('+!enabled+')')+(mail.inbox||[]).map(x=>note(esc(x.sent_on)+' · '+esc(x.subject)+'<br>'+esc(x.body))).join(''))+
+ card('Bank connections',note('Live banking and bureau data require approved providers. No accounts connected.')+group(B('Import CSV / PDF','upload(false)')+B('Add document','upload(true)'))+sub('Synthetic feed · Server scheduled · Three sample expenses over 20 seconds')+B(feed.enabled?'Disconnect test feed':'Connect test feed','testBank('+!feed.enabled+')')+row('Last test event',feed.last_event?esc(new Date(feed.last_event).toLocaleString(language)):'—')+row('Last sync',feed.last_sync?esc(new Date(feed.last_sync).toLocaleString(language)):'-')+(feed.stale?note('Feed sync is stale',true):'')+sub('Credit bureau · Example report only')+B('View synthetic report','bureau()'))+
  card('Mobile',sub('Install from your browser on localhost or HTTPS.'))
 }
+function notificationPreferences(){let p=state.notificationPrefs||{};const cb=(k,v)=>'<label><input type="checkbox" name="'+k+'" '+(p[k]?'checked':'')+'> '+esc(v)+'</label>';form('Notification preferences',cb('due','Upcoming due payments')+cb('budget','Budget alerts')+cb('goal','Goal progress')+field('sendTime','Daily send time','time',(p.sendTime||'09:00').slice(0,5))+field('timezone','Timezone','text',p.timezone||'Asia/Kolkata'),d=>api('v1/notifications/preferences','PUT',{due:!!d.due,budget:!!d.budget,goal:!!d.goal,sendTime:d.sendTime,timezone:d.timezone}))}
 async function reminder(on){await api('reminders?enabled='+on,'PUT');await refresh()}
 async function testBank(on){
  if(on&&!confirm(L('Add three fictional expenses to your personal ledger?')))return
@@ -505,12 +508,7 @@ async function testBank(on){
  await refresh()
  if(on)await pollFeed()
 }
-async function pollFeed(){
- if(token&&feed.enabled&&(!feed.last_event||Date.parse(feed.last_event)-Date.parse(feed.connected_at)<19000)&&!$('modal').open){
- const inserted=await api('test-feed','POST')
- if(inserted){await refresh();toast('Synthetic transaction received')}
- }
-}
+async function pollFeed(){if(token&&feed.enabled&&!$('modal').open){const next=(await api('test-feed'))[0]||{};if(next.last_event!==feed.last_event){await refresh();toast('Synthetic transaction received')}else feed=next}}
 setInterval(pollFeed,5000)
 function bureau(){
  modal('Credit bureau',note('Fictional fixture · No bureau connection')+row('Source','WealthWise sample')+row('Date',today())+row('Open accounts','2')+row('Credit used','24%')+row('Late payments (%)','0')+sub('Use Documents for text search in a sample PDF.'))

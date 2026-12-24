@@ -80,7 +80,7 @@ public class WealthWise {
             .authorizeHttpRequests(a->{ if(env.matchesProfiles("dev & !prod"))a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**","/v3/api-docs").permitAll(); else a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**","/v3/api-docs").denyAll(); a
                 .requestMatchers("/visual/**","/app.js","/app.css","/lang.js","/manifest.webmanifest","/sw.js","/icon*.png","/icon.svg").permitAll()
                 .requestMatchers("/","/index.html","/health","/actuator/health","/error","/api/auth/register","/api/auth/login",
-                    "/api/auth/refresh","/api/auth/forgot-password","/api/auth/reset-password").permitAll()
+                    "/api/v1/notifications/unsubscribe","/api/auth/refresh","/api/auth/forgot-password","/api/auth/reset-password").permitAll()
                 .anyRequest().authenticated();})
             .exceptionHandling(e->e.authenticationEntryPoint(unauthenticated).accessDeniedHandler(forbidden))
             .oauth2ResourceServer(s->s.jwt(j->{}).authenticationEntryPoint(unauthenticated).accessDeniedHandler(forbidden))

@@ -127,7 +127,8 @@ class FinanceCrudTest {
     @Test void immediateFeedPollIsIdempotent()throws Exception{
         var owner=person();
         api.perform(put("/api/test-feed?enabled=true").header("Authorization",owner.auth)).andExpect(status().isOk());
-        api.perform(post("/api/test-feed").header("Authorization",owner.auth)).andExpect(status().isOk()).andExpect(content().string("1"));
+        api.perform(post("/api/test-feed").header("Authorization",owner.auth)).andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.oneOf("0","1")));
+        assertEquals(1,db.queryForObject("select count(*) from ledger where owner_id=? and bank_external_id is not null",Integer.class,owner.id));
         api.perform(post("/api/test-feed").header("Authorization",owner.auth)).andExpect(status().isOk()).andExpect(content().string("0"));
         api.perform(put("/api/test-feed?enabled=false").header("Authorization",owner.auth)).andExpect(status().isOk());
         api.perform(post("/api/test-feed").header("Authorization",owner.auth)).andExpect(status().isOk()).andExpect(content().string("0"));

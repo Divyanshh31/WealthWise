@@ -1,24 +1,20 @@
 package in.wealthwise.notifications;
+import in.wealthwise.common.JobLock;
 import java.time.*;
 import java.util.*;
-import java.math.BigDecimal;
+import java.sql.Timestamp;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.scheduling.annotation.Scheduled;
 @Service @Transactional
 public class TestFeed {
-    final FeedRepository repo;
-    TestFeed(FeedRepository repo){this.repo=repo;}
-    void consent(UUID id,boolean enabled){repo.consent(id,enabled);}
-    List<Map<String,Object>> status(UUID id){return repo.status(id);}
-    int sync(UUID id){
-        var started=repo.started(id);if(started.isEmpty())return 0;
-        long elapsed=Math.max(0,Duration.between(started.getFirst(),Instant.now()).toSeconds());int inserted=0;
-        for(int i=0;i<3&&i*10<=elapsed;i++){
-            UUID key=UUID.nameUUIDFromBytes((id.toString()+started.getFirst()+i).getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            if(repo.exists(id,key))continue;
-            repo.insert(key,id,List.of("TEST • Metro","TEST • Grocery","TEST • Phone").get(i),BigDecimal.valueOf(List.of(55,345,199).get(i)),LocalDate.now(ZoneId.of("Asia/Kolkata")),List.of("Transport","Food","Bills").get(i));inserted++;
-        }
-        if(inserted>0)repo.synced(id);return inserted;
-    }
+ final FeedRepository repo;final BankProvider provider;final JobLock jobs;
+ public TestFeed(FeedRepository repo,SyntheticBankProvider provider,JobLock jobs){this.repo=repo;this.provider=provider;this.jobs=jobs;}
+ public void consent(UUID owner,boolean enabled){repo.consent(owner,enabled);}
+ public List<Map<String,Object>> status(UUID owner){
+   var result=new ArrayList<Map<String,Object>>();for(var r:repo.status(owner)){var row=new LinkedHashMap<>(r);Object sync=r.get("last_sync");Instant last=sync instanceof Timestamp t?t.toInstant():sync instanceof OffsetDateTime t?t.toInstant():null;row.put("stale",Boolean.TRUE.equals(r.get("enabled"))&&(last==null||last.isBefore(Instant.now().minusSeconds(60))));result.add(row);}return result;
+ }
+ public int sync(UUID owner){repo.lockOwner(owner);var started=repo.started(owner);if(started.isEmpty())return 0;int inserted=0;for(var e:provider.events(owner,started.getFirst(),Instant.now()))if(!repo.exists(owner,e)){repo.insert(owner,e);inserted++;}repo.synced(owner,inserted>0);return inserted;}
+ @Scheduled(fixedDelay=10000,initialDelay=15000) public void scheduled(){if(!jobs.acquire("synthetic-feed"))return;for(UUID owner:repo.activeOwners())sync(owner);}
 }
 

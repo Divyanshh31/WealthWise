@@ -1,0 +1,1 @@
+Noto Sans, Noto Sans Devanagari, Bengali, Tamil, Telugu regular static TTFs from https://github.com/notofonts/noto-fonts/tree/main/hinted/ttf (OFL 1.1). Redistribution license: Noto-OFL.txt. Unmodified upstream fonts.

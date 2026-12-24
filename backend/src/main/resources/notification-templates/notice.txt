@@ -1,0 +1,5 @@
+[(${subject})]
+[# th:each="detail : ${details}"]
+[(${detail})]
+[/]
+[(${unsubscribe})]: [(${link})]

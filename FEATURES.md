@@ -59,3 +59,8 @@ Versioned transaction filters and cursor paging, dashboard, budget status, goal/
 
 Scoped PostgreSQL ranked retrieval, paragraph/sentence chunks with offsets, local provider abstraction and exact-quote citation validation, English/Hindi server calculation routing, rate/storage limits and verified SSE are implemented and tested. Optional vector execution and OCR are not verified/installed in this environment. Generic and two synthetic bank formats return server-side duplicate reasons and reconciliation. The current UI uses verified JSON answers; rich streaming UI remains Phase 5. See [Phase 3](PHASE-3.md).
 
+
+## Phase 4 reports, delivery and jobs
+
+Account-language PDF with embedded Noto fonts, wrapped tables/charts, ₹ and Hindi extraction verified, scoped saved scenario storage, individual opt-ins/timezone/send time, user-specific verified-recipient local notifications, idempotency and retries, and server-side synthetic feed are implemented and tested. In-app read state and one-time unsubscribe confirmation are provided. Advisory transaction locks cover every scheduled job. The existing UI is still the static frontend; optional Mailpit and other deployment providers are not verified locally. See [Phase 4](PHASE-4.md).
+

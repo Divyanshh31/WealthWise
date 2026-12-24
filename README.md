@@ -69,3 +69,8 @@ Flyway V6 is applied on the local app. Server-calculated dashboard, filtered tra
 
 Flyway V7 is applied. The assistant ranks scoped document excerpts using PostgreSQL full-text search, validates exact quotes, routes English/Hindi personal-number questions to Phase 2B services, and offers a verified SSE endpoint. Optional pgvector and OCR remain disabled (portable PostgreSQL has no vector extension). Statement preview now returns server duplicate reasons and supports the fictional layouts in examples/synthetic-bank-a.csv and synthetic-bank-b.csv. See [PHASE-3.md](PHASE-3.md) for tests, provider configuration and limitations.
 
+
+## Phase 4 checkpoint
+
+Flyway V8 is applied. Local reports embed licensed Noto fonts and include scoped server calculations, current conversion provenance, category bars, debts, goals and saved scenarios. The app has verified-account notification preferences, a retryable local synthetic outbox, in-app inbox, and a background synthetic bank provider independent of the browser. Job locks use PostgreSQL transaction-scoped advisory locks. See [PHASE-4.md](PHASE-4.md) for contracts, licensing, checks and limitations. Optional Mailpit is localhost only. No real providers.
+

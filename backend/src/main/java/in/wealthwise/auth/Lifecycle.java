@@ -18,9 +18,9 @@ public class Lifecycle {
     private final BCryptPasswordEncoder passwords;
     private final Sessions sessions;
     private final Audit audit;
-    private final Path mailbox;
-    Lifecycle(LifecycleRepository repo,BCryptPasswordEncoder passwords,Sessions sessions,Audit audit,@Value("${ww.mail-dir:synthetic-mail}") String folder){
-        this.repo=repo;this.passwords=passwords;this.sessions=sessions;this.audit=audit;mailbox=Path.of(folder).toAbsolutePath();
+    private final Path mailbox;private final JobLock jobs;
+    Lifecycle(LifecycleRepository repo,BCryptPasswordEncoder passwords,Sessions sessions,Audit audit,JobLock jobs,@Value("${ww.mail-dir:synthetic-mail}") String folder){
+        this.repo=repo;this.passwords=passwords;this.sessions=sessions;this.audit=audit;this.jobs=jobs;mailbox=Path.of(folder).toAbsolutePath();
     }
     void register(String email,String password,boolean demo){UUID id=UUID.randomUUID();repo.register(id,email,passwords.encode(password),demo);if(!demo)send(id,email,"VERIFY");}
     void resend(UUID me){var rows=repo.unverified(me);if(!rows.isEmpty())send(me,rows.getFirst(),"VERIFY");}
@@ -49,11 +49,12 @@ public class Lifecycle {
             if(!successors.isEmpty()){UUID owner=successors.getFirst();repo.transfer(family,owner);audit.log(owner,"OWNERSHIP_TRANSFER",family);}
             else repo.dissolve(family);
         }
-        var files=repo.eraseRecords(me);audit.log(me,demo?"DEMO_DELETED":"ACCOUNT_DELETED",null);repo.deleteAccount(me);files.forEach(this::discard);
+        var notices=repo.notificationIds(me);var files=repo.eraseRecords(me);audit.log(me,demo?"DEMO_DELETED":"ACCOUNT_DELETED",null);repo.deleteAccount(me);files.forEach(this::discard);for(UUID notice:notices)try{Files.deleteIfExists(mailbox.resolve(notice+".notice.txt"));}catch(IOException e){throw new Problems.Failure(503,"TEST_MAIL_UNAVAILABLE");}
     }
     private void discard(UUID id){try{Files.deleteIfExists(mailbox.resolve(id+".txt"));}catch(IOException e){throw new Problems.Failure(503,"TEST_MAIL_UNAVAILABLE");}}
     @Scheduled(fixedDelay=300000,initialDelay=30000)
     public void cleanup(){
+        if(!jobs.acquire("identity-cleanup"))return;
         var cutoff=Timestamp.from(Instant.now().minus(Duration.ofHours(24)));
         for(UUID me:repo.expiredDemos(cutoff))erase(me,true);
         repo.expiredSessions();
