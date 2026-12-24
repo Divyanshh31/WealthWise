@@ -1,0 +1,4 @@
+Fictional loan agreement for software testing only.
+The early prepayment penalty is 2 percent of the remaining principal.
+The processing fee is INR 900. The annual interest rate is fixed at 9 percent.
+The monthly payment is due on the 7th of each month.

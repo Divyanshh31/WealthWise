@@ -1,0 +1,14 @@
+services:
+  vector-db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: wealthwise
+      POSTGRES_DB: wealthwise
+      POSTGRES_PASSWORD: ${WW_VECTOR_PASSWORD:?Set a new local password}
+    ports:
+      - "127.0.0.1:55433:5432"
+    volumes:
+      - ww-vector:/var/lib/postgresql/data
+      - ./tools/vector.sql:/docker-entrypoint-initdb.d/01-vector.sql:ro
+volumes:
+  ww-vector:

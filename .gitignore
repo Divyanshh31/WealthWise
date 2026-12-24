@@ -1,0 +1,16 @@
+target/
+.local/
+test-mail/
+synthetic-mail/
+.env*
+!.env.example
+*.log
+*.iml
+.idea/
+.vscode/
+node_modules/
+*.pem
+*.key
+*.mv.db
+*.trace.db
+data/
