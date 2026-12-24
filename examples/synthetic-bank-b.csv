@@ -1,0 +1,5 @@
+Opening Balance,1000.00
+Value Date,Narration,Withdrawal,Deposit,Balance
+24/12/2026,Synthetic grocery,100.00,,900.00
+25/12/2026,Synthetic payment,,500.00,1400.00
+Closing Balance,1400.00

@@ -30,7 +30,7 @@ public class Ledger {
     public record Entry(@NotBlank @Size(max=120) String description,
                  @NotNull @Positive @Digits(integer=16,fraction=2) BigDecimal amount,
                  @NotNull Unit currency, @NotNull Kind kind, @NotNull LocalDate date) {
-        @AssertTrue public boolean isPrecisionValid() {
+        @AssertTrue @com.fasterxml.jackson.annotation.JsonIgnore public boolean isPrecisionValid() {
             return currency != Unit.JPY || amount == null || amount.stripTrailingZeros().scale() <= 0;
         }
     }

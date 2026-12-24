@@ -64,3 +64,8 @@ The backend is grouped into feature packages with typed finance storage and scop
 
 Flyway V6 is applied on the local app. Server-calculated dashboard, filtered transaction pages, manual-rate conversion with explicit missing-rate handling, family roles, cached synthetic ML, structured request logs, and dev Swagger/OpenAPI are available. See [PHASE-2B.md](PHASE-2B.md) for exact routes and verification. Run tools/export-openapi.ps1 from the dev profile; docs are not exposed outside it. The legacy frontend now fetches server calculations; scenario inputs remain INR. The offline pre-V6 backup is local only.
 
+
+## Phase 3 checkpoint
+
+Flyway V7 is applied. The assistant ranks scoped document excerpts using PostgreSQL full-text search, validates exact quotes, routes English/Hindi personal-number questions to Phase 2B services, and offers a verified SSE endpoint. Optional pgvector and OCR remain disabled (portable PostgreSQL has no vector extension). Statement preview now returns server duplicate reasons and supports the fictional layouts in examples/synthetic-bank-a.csv and synthetic-bank-b.csv. See [PHASE-3.md](PHASE-3.md) for tests, provider configuration and limitations.
+

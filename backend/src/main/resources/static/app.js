@@ -311,19 +311,18 @@ function upload(doc){
  form(doc?'Add document':'Import CSV / PDF',sub(doc?'PDF or TXT · Searchable text only':'date,description,amount,currency')+(doc?'':sub('2026-12-01,Metro,-120,INR')+sub('PDF: YYYY-MM-DD Description -120 INR'))+field('file','File','file','',doc?'accept=".txt,.pdf"':'accept=".csv,.pdf"')+sub(shared?'Visible to your family':'Personal'),async d=>{
  const data=new FormData();data.append('file',d.file)
  if(doc){await api('documents?shared='+shared,'POST',data);return}
- const r=await api('preview','POST',data)
+ const r=await api('v1/statements/preview?scope='+(shared?'family':'personal'),'POST',data)
  preview(r);return false
  },doc?'Save':'Preview')
 }
 function preview(r){
- let prior=[...state.ledger],keys=new Set(prior.map(x=>[x.booked_on,x.description,x.amount,x.currency,x.kind].join('|')))
  let duplicates=0
  const rows=r.entries.map((x,i)=>{
- const k=[x.date,x.description,x.amount,x.currency,x.kind].join('|'),dup=keys.has(k);keys.add(k);duplicates+=+dup
+ const reason=(r.rows||[]).find(v=>v.entryIndex===i)?.reason||'VALID',dup=reason.startsWith('DUPLICATE');duplicates+=+dup
  return ['<input type="checkbox" name="row'+i+'" '+(!dup?'checked':'disabled')+' onchange="reconcile()">',esc(x.description)+(dup?' · '+L('Duplicate'):''),x.date,signedMoney(x,x.amount,x.currency)]
  })
- form('Preview',(r.invalid.length?note(L('Invalid date, description, amount or currency on lines')+' '+r.invalid.join(', '),true):'')+row('Duplicate',duplicates)+table(['','Description','Date','Amount'],rows)+'<div id="reconciliation"></div>',async d=>{
- let rows=r.entries.filter((x,i)=>d['row'+i]).map(entry=>({entry,category:'Auto'}))
+ form('Preview',(r.invalid.length?note(L('Invalid date, description, amount or currency on lines')+' '+r.invalid.join(', '),true):'')+row('Duplicate',duplicates)+(r.reconciliation?note('Statement reconciliation: '+(r.reconciliation.matched?'matched':'mismatch')+' · opening '+money(r.reconciliation.opening,'INR')+' · closing '+money(r.reconciliation.closing,'INR')):'')+table(['','Description','Date','Amount'],rows)+'<div id="reconciliation"></div>',async d=>{
+ let rows=r.entries.filter((x,i)=>d['row'+i]).map(({description,amount,currency,kind,date})=>({entry:{description,amount,currency,kind,date},category:'Auto'}))
  if(!rows.length||rows.length>500)throw Error(L('Select 1–500 records'))
  await api('ledger','POST',{rows,shared,deduplicate:true});month=rows[0].entry.date.slice(0,7)
  },'Confirm import')
@@ -449,26 +448,16 @@ async function forget(i){
  await api('documents?shared='+shared+'&name='+encodeURIComponent(state.documents[i]),'DELETE');await refresh()
 }
 async function ask(i){
- let el=$('answer'),q=$('question').value.trim(),labels=['Income','Expenses','Savings goals','Monthly payments','Largest expense','Balance']
- if(i!==undefined)$('question').value=L(labels[i])
- else{
- i=labels.findIndex(x=>[x,L(x)].some(w=>q.toLowerCase().includes(w.toLowerCase())))
- if(/largest|most|सबसे/i.test(q))i=4
- if(/emi|loan payment|किस्त/i.test(q))i=3
- if(/how much.*sav|savings|बचत/i.test(q)&&!/goal/i.test(q))i=6
- if(/interest|rate|clause|penalty|agreement|शर्त|ब्याज/i.test(q))i=-1
- }
- if(i<0&&/खर्च|spend|spent/i.test(q)&&!/most|सबसे/i.test(q))i=1
- let matched=cats.find(c=>[c,L(c)].some(w=>q.toLowerCase().includes(w.toLowerCase())))
- if(matched&&/spent|spend|expenses|खर्च/i.test(q)){el.innerHTML=note(L(matched)+' · '+money(category(matched)))+sub(month);return}
- let biggest=tx().filter(x=>x.kind==='EXPENSE').filter(x=>amount(x)!=null).sort((a,b)=>amount(b)-amount(a))[0]
- if(i>=0){
- const answer=[money(income()),money(expenses()),items('goal').map(g=>esc(g.name)+' · '+inr(saved(g))+' / '+inr(g.amount)).join('\n')||L('No records yet'),money(service()),biggest?esc(biggest.description)+' · '+money(amount(biggest)):L('No records yet'),money(balance(month)),money(free())][i]
- el.innerHTML=note(L(labels[i]||'After payments')+' · '+answer)+sub(L(shared?'Shared':'Personal')+' · '+month);return
- }
+ const el=$('answer'),labels=['Income','Expenses','Savings goals','Monthly payments','Largest expense','Balance','After payments'];let q=$('question').value.trim()
+ if(i!==undefined){q=labels[i];$('question').value=L(q)}
+ if(!q)return
  el.innerHTML=note('Searching')
- const data=await api('ask?shared='+shared,'POST',{question:q,language})
- el.innerHTML=data.hits.length?(data.answer?note(esc(data.answer))+sub('Local model · Check the source text below.'):sub('Matching excerpts · Local search'))+data.hits.map(r=>'<p><b>'+esc(r.name)+' · '+L('Page')+' '+r.page+'</b><br>'+esc(r.text)+'</p>').join(''):note('No supporting passage found.')
+ try{const data=await api('v1/assistant/ask?scope='+(shared?'family':'personal'),'POST',{question:q,language,month});
+ if(el!==$('answer'))return
+ const calculations=(data.calculationTable||[]).map(x=>row(esc(x.label),money(x.value.amount,x.value.displayCurrency)+(x.value.combinedAvailable?'':esc(' Missing exchange rate')))).join('')
+ const citations=(data.verifiedCitations||[]).map(r=>'<p><b>'+esc(r.document)+' · '+L('Page')+' '+r.page+'</b><br>'+esc(r.quote)+(r.charStart===null||r.charStart===undefined?'':'<small> Characters '+r.charStart+'–'+r.charEnd+'</small>')+'</p>').join('')
+ el.innerHTML=note(esc(data.answer))+sub('Source: '+esc(data.provider)+' · '+esc(data.retrievalMode))+calculations+citations+(data.unverifiedCitations?note('Unverified citations were rejected.',true):'')+(data.insufficientEvidence&&!calculations?sub('No verified supporting passage found.'):'')
+ }catch(e){if(el===$('answer'))el.innerHTML=note(esc(e.message),true)}
 }
 function listen(){
  let R=window.SpeechRecognition||window.webkitSpeechRecognition

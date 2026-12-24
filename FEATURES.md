@@ -54,3 +54,8 @@ Nine typed resources now expose list/detail/create/update/delete/scope APIs; opt
 
 Versioned transaction filters and cursor paging, dashboard, budget status, goal/debt projection and portfolio accounting are implemented and tested. Monetary calculations use BigDecimal; conversion uses the latest scoped manual rate on or before the transaction date, returning unavailable combined values instead of illustrative rates. OWNER/ADMIN/MEMBER/VIEWER roles and explicit transfer/close work at API level. Classification stores scoped corrections; synthetic risk fit is cached, with fixture evaluation reported. Actuator health, dev-only OpenAPI and request IDs are verified. See [Phase 2B](PHASE-2B.md). The existing design remains; later phases cover full frontend role controls, verified RAG, notifications, Unicode PDF, and production deployment.
 
+
+## Phase 3 assistant and statement import
+
+Scoped PostgreSQL ranked retrieval, paragraph/sentence chunks with offsets, local provider abstraction and exact-quote citation validation, English/Hindi server calculation routing, rate/storage limits and verified SSE are implemented and tested. Optional vector execution and OCR are not verified/installed in this environment. Generic and two synthetic bank formats return server-side duplicate reasons and reconciliation. The current UI uses verified JSON answers; rich streaming UI remains Phase 5. See [Phase 3](PHASE-3.md).
+
