@@ -1,0 +1,61 @@
+/* Exact visual palette from the supplied swatch: cream, mint, coral, blush. */
+:root{--swatch-cream:#f9f7e8;--swatch-mint:#b5dcd8;--swatch-coral:#ffa4a4;--swatch-blush:#ffbabb;--canvas:#f9f7e8;--card:#fffdf4;--text:#233d3a;--muted:#526e68;--line:#cfddd2;--field:#f2f5e9;--blue:#356d64;--accent:#ffa4a4;--hero:radial-gradient(ellipse at 100% 100%,#ffbaba 0%,#d9ebe3 39%,transparent 68%),linear-gradient(135deg,#b5dcd8,#e8f0df 84%);--shadow:0 13px 38px #3c55400e;--strong:#224e45;--chart-ink:#326e64;--chart-fill:#72b8a9;--secondary-ink:#793d46;background:var(--canvas);color:var(--text)}
+html[data-theme=dark]{--canvas:#142725;--card:#203632;--text:#f9f7e8;--muted:#c0d5c8;--line:#49625a;--field:#293f38;--blue:#b5dcd8;--accent:#ffbabb;--hero:radial-gradient(ellipse at 100% 100%,#633f43 0%,#35574c 38%,transparent 70%),linear-gradient(135deg,#203b37,#355c53);--shadow:0 15px 36px #101b1740;--strong:#b5dcd8;--chart-ink:#b5dcd8;--chart-fill:#a5ceca;--secondary-ink:#ffbabb;background:var(--canvas);color:var(--text)}
+body{background:radial-gradient(ellipse at 22% 13%,#b5dcd857,transparent 37%),radial-gradient(ellipse at 95% 72%,#ffbabb62,transparent 39%),var(--canvas);background-attachment:fixed}
+html[data-theme=dark] body{background:radial-gradient(ellipse at 20% 12%,#355e4b55,transparent 42%),radial-gradient(ellipse at 94% 75%,#683f4355,transparent 40%),var(--canvas);background-attachment:fixed}
+.curl-field{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.86}
+#root{position:relative;isolation:isolate;min-height:100vh}
+#root>.shell,#root>.auth-shell,#root>.skeleton{position:relative;z-index:1}
+.shell,.auth-shell{position:relative;z-index:1;background:transparent}
+.topbar{background:color-mix(in srgb,var(--card) 95%,transparent);border-color:var(--line);backdrop-filter:blur(12px)}
+.auth-shell{background:transparent}
+.card,.snapshot,.auth-form{background:color-mix(in srgb,var(--card) 94%,transparent);border-color:var(--line)}
+.brand-mark{background:#f9f7e8;color:#3b6c62;border:1px solid #365a5422;box-shadow:0 8px 25px #24473b1c}
+.brand-name small{color:#456c66}.brand-tag{color:#773d47;border-color:#9d666a55;background:#ffbabb77}
+html[data-theme=dark] .brand-name small{color:#c4dcd1}
+html[data-theme=dark] .brand-tag{color:#ffbabb;border-color:#ffbabb88;background:#ffa4a41a}
+.shell aside{background:radial-gradient(ellipse at 0% 100%,#ffbabb99,transparent 54%),linear-gradient(160deg,#b5dcd8,#d7e9de 78%);color:#284b46;border-right:1px solid #97c2ba}
+.shell aside .brand{color:#244c43}.nav-caption{color:#44675e}
+.shell aside nav a{color:#345b52}.shell aside nav a:hover{background:#f9f7e8b0;color:#204a43;border-color:#c6dbce}.shell aside nav a.active{background:#ffbabb;color:#4e383b;border-color:#ffbabb;box-shadow:0 8px 20px #6a504c15}
+.shell aside .secondary{background:#f9f7e87d;color:#34564d;border-color:#9fc9bf}.side-foot small{color:#4e6e62}
+html[data-theme=dark] .shell aside{background:radial-gradient(ellipse at 0% 100%,#67404548,transparent 58%),linear-gradient(160deg,#273f3a,#1c322e);color:#f9f7e8;border-color:#435c53}
+html[data-theme=dark] .shell aside .brand{color:#f9f7e8}
+html[data-theme=dark] .shell aside nav a{color:#cadecf}html[data-theme=dark] .nav-caption{color:#b5dcd8}
+html[data-theme=dark] .shell aside nav a:hover{background:#f9f7e817;color:#f9f7e8;border-color:#617968}
+html[data-theme=dark] .shell aside nav a.active{background:#b5dcd8;color:#29463d;border-color:#b5dcd8}
+html[data-theme=dark] .shell aside .secondary{background:#ffffff0b;color:#f9f7e8;border-color:#607468}
+html[data-theme=dark] .side-foot small{color:#bfd4c7}
+.primary{background:#356d64;color:#fffdf4;border-color:#356d64;box-shadow:0 7px 18px #3e75641d}.primary:hover{background:#285b52;border-color:#285b52}
+html[data-theme=dark] .primary{background:#b5dcd8;color:#203d37;border-color:#b5dcd8}
+.avatar{background:#ffa4a4;color:#503638;border-color:#fffdf4}.avatar-fan .fan-dot{background:#b5dcd8;color:#294c44}
+html[data-theme=dark] .avatar{background:#ffbabb;color:#4c3939;border-color:#35534b}
+.eyebrow{color:var(--blue)}.live-dot{background:#579a84;box-shadow:0 0 0 4px #b5dcd86b}
+.hero{color:#244e45;background:var(--hero);border:1px solid #b0d6cc}
+.hero:before,.hero:after{border-color:#fffdf477;box-shadow:0 0 0 35px #fffdf42d,0 0 0 65px #fffdf41e,0 0 0 100px #fffdf411}
+.hero h1{color:#264d43}.hero .balance-label{color:#356d64}.hero .balance-meta,.hero p,.hero small,.hero details{color:#395c52}
+.hero select{background:#fffdf4b3;color:#315e54;border-color:#86b5ac}.hero .stats-row div{background:#fffdf48c;border-color:#fffdf4}.hero .stats-row strong{color:#264e45}.hero .recharts-cartesian-axis-tick text{fill:#466f62}
+.hero .recharts-area-curve{stroke:var(--chart-ink)!important}.hero #balance-fill stop:first-child{stop-color:var(--chart-fill)}.hero #balance-fill stop:last-child{stop-color:var(--chart-fill)}
+.hero .recharts-cartesian-grid line{stroke:#437c6a47}.hero .recharts-default-tooltip,.hero .recharts-tooltip-item{color:#355b4b!important}
+html[data-theme=dark] .hero{color:#f9f7e8;border-color:#52756a}html[data-theme=dark] .hero h1,html[data-theme=dark] .hero .stats-row strong{color:#f9f7e8}html[data-theme=dark] .hero .balance-label{color:#b5dcd8}html[data-theme=dark] .hero .balance-meta,html[data-theme=dark] .hero p,html[data-theme=dark] .hero small,html[data-theme=dark] .hero details{color:#d1e5d9}
+html[data-theme=dark] .hero select{background:#294d43;color:#f9f7e8;border-color:#729a88}
+html[data-theme=dark] .hero .stats-row div{background:#1427256b;border-color:#b5dcd82b}
+html[data-theme=dark] .hero .recharts-cartesian-axis-tick text{fill:#d1e5d9}
+html[data-theme=dark] .hero .recharts-cartesian-grid line{stroke:#d1e5d93d}
+.snapshot-card[data-active=true]{background:#b5dcd84f;border-color:#86bfb3}
+html[data-theme=dark] .snapshot-card[data-active=true]{background:#b5dcd81f;border-color:#8fbfb0}
+.category-dot{box-shadow:0 0 0 3px color-mix(in srgb,var(--cat-color),transparent 72%)}
+.notice{border-left-color:#d87e80;background:color-mix(in srgb,var(--swatch-blush),var(--card) 82%)}
+.notice progress{accent-color:#c87579}.goal-tile progress{accent-color:#5a9d8c}
+html[data-theme=dark] .notice{background:#ffa4a414}
+.auth-art{background:radial-gradient(ellipse at 80% 74%,#ffa4a4bb,transparent 40%),radial-gradient(ellipse at 15% 30%,#b5dcd8e0,transparent 58%),linear-gradient(130deg,#f9f7e8b8,#b5dcd881);color:#294e45;border:1px solid #b5d1c4;backdrop-filter:blur(.5px)}
+.auth-art .brand{color:#294e45}.auth-art .auth-kicker{color:#355f55}.art-copy p{color:#355b51}.auth-art .art-note{color:#3f6257}.auth-art:before{border-color:#45756b22;box-shadow:0 0 0 40px #45756b0c,0 0 0 80px #45756b08,0 0 0 120px #45756b05}
+.auth-art .ribbon{filter:hue-rotate(305deg) saturate(.66) drop-shadow(0 8px 25px #4b796622);opacity:.8}
+html[data-theme=dark] .auth-art{background:radial-gradient(ellipse at 79% 75%,#754b4d9e,transparent 44%),radial-gradient(ellipse at 17% 27%,#497769b5,transparent 53%),linear-gradient(130deg,#1a3128c9,#243c34b5);color:#f9f7e8;border-color:#5a756a}
+html[data-theme=dark] .auth-art .brand,html[data-theme=dark] .art-copy h1{color:#f9f7e8}html[data-theme=dark] .auth-art .auth-kicker,html[data-theme=dark] .auth-art .art-note,html[data-theme=dark] .art-copy p{color:#d0e5d9}
+.toast-item{background:#356d64;color:#fffdf4;border-color:#b5dcd8}.toast-item.info{background:#514245;color:#fffdf4;border-color:#ffa4a4}.check-draw{color:#b5dcd8}
+.inflow{color:#2b7562}.outflow,.danger,.error{color:#a84b58}html[data-theme=dark] .inflow{color:#b5dcd8}html[data-theme=dark] .outflow,html[data-theme=dark] .danger,html[data-theme=dark] .error{color:#ffbabb}
+.dialog::backdrop{background:#233e3aa0}.theme-fallback body:after{background:#ffbabb30}
+@media(max-width:850px){.mobile-tabs{background:#b5dcd8;color:#284c44;border-top-color:#9cc6bb}.mobile-tabs a.active{color:#793d46}.mobile-tabs button{color:#345b52}html[data-theme=dark] .mobile-tabs{background:#263f36;color:#d4e4d6;border-top-color:#527468}html[data-theme=dark] .mobile-tabs a.active{color:#ffbabb}html[data-theme=dark] .mobile-tabs button{color:#d4e4d6}}
+/* The pre-React curtain is always visible; short wipe still works if Windows motions are disabled. */
+#ww-boot.boot-curtain{display:grid!important}
+#ww-boot[hidden]{display:none!important}

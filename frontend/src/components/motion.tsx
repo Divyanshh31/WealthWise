@@ -10,9 +10,13 @@ export function BrandMark({className=''}:{className?:string}){
  return <span className={'brand-mark '+className} aria-hidden="true"><svg viewBox="0 0 40 40" fill="none"><path d="M6 11 13 29 20 18 27 29 34 11" stroke="currentColor" strokeWidth="3.8" strokeLinecap="round" strokeLinejoin="round"/><path d="m28 10 6-2 2 6" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round"/></svg></span>
 }
 export function BootCurtain(){
- const reduced=useReducedMotion(),[show,set]=useState(!reduced);
- useEffect(()=>{if(reduced){set(false);return}const timer=setTimeout(()=>set(false),1150);return()=>clearTimeout(timer)},[reduced]);
- return show?<div className="boot-curtain" aria-hidden="true"><i className="curtain-left"/><i className="curtain-right"/><div className="curtain-logo"><BrandMark/><span>WEALTHWISE <b>AI</b></span><small>YOUR FINANCIAL EDGE</small></div></div>:null
+ useEffect(()=>{
+  const el=document.getElementById('ww-boot');if(!el)return;
+  let timer=0,finish=0,first=0,second=0;
+  const reveal=()=>{el.classList.add('is-opening');finish=window.setTimeout(()=>el.remove(),matchMedia('(prefers-reduced-motion: reduce)').matches?380:1150)};
+  first=requestAnimationFrame(()=>{second=requestAnimationFrame(()=>{timer=window.setTimeout(reveal,Math.max(720,950-performance.now()))})});
+  return()=>{cancelAnimationFrame(first);cancelAnimationFrame(second);clearTimeout(timer);clearTimeout(finish)};
+ },[]);return null
 }
 export function DecodeText({text}:{text:string}){
  const reduced=useReducedMotion(),[display,setDisplay]=useState(text);
@@ -38,4 +42,5 @@ export function wipeTheme(next:boolean,update:(value:boolean)=>void,origin:HTMLE
 }
 export function CheckDraw(){return <svg className="check-draw" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.8"/><path d="m8 14 4 4 8-9" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>}
 export function RouteReveal({children}:{children:ReactNode}){return <div className="route-reveal">{children}</div>}
+
 

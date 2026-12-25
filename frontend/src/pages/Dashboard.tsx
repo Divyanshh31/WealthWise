@@ -27,7 +27,7 @@ export function DashboardPage(){
  const m=(x:Money)=>fmt(x?.amount,account.currency,account.language);
  const values=v.balanceSeries.map(x=>({month:x.month,amount:x.balance.amount}));
  const cats=Object.entries(v.selected.categories).filter(x=>x[1].amount!==null).map(([name,x])=>({name,value:x.amount||0}));
- const colors=['#169e85','#527b9a','#bea362','#8977ad','#d18b8d','#8bacaa'];const chartCats=cats.filter(x=>x.value>0);
+ const colors=['#639d91','#ffa4a4','#9fbcb0','#cc777d','#ffbabb','#d9d4b1'];const chartCats=cats.filter(x=>x.value>0);
  const total=v.selected.expenses;
  const cashflow=v.freeCashFlow, debt=v.debtTotal;
  const snapshots:Snapshot[]=[{label:'Net worth',value:v.netWorth,detail:'Assets minus recorded liabilities'},{label:'Free cash flow',value:cashflow,detail:'Server-calculated available cash flow'},{label:'Outstanding debt',value:debt,detail:'Recorded debt balance'}];
@@ -47,5 +47,6 @@ export function DashboardPage(){
  <Card title={t('Savings goals')}><p className="card-subtitle">Drag to rearrange your view or use the arrows.</p><GoalStack goals={v.goals} currency={currency} locale={locale}/></Card>
  </div>
 }
+
 
 

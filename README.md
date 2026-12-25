@@ -82,3 +82,6 @@ Flyway V8 is applied. Local reports embed licensed Noto fonts and include scoped
 
 ## Cinematic frontend refresh
 See [PHASE-5-MOTION.md](PHASE-5-MOTION.md) for the motion walkthrough and verification.
+
+## First-paint curtain and curl palette
+See [PHASE-5-PALETTE.md](PHASE-5-PALETTE.md) for the latest design and verified startup behavior.
