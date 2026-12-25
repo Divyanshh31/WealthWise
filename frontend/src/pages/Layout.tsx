@@ -6,7 +6,7 @@ import {api,logout,sessionState} from '../api/client';
 import type {Account,Family,Scope,Notice} from '../api/types';
 import {dashboard} from '../api/resources';
 import {Dialog,Loading,ErrorText,useToast} from '../components/ui';
-import {BrandMark,DecodeText,RouteReveal,wipeTheme,useReducedMotion} from '../components/motion';import {MonthPicker} from '../components/MonthPicker';
+import {BrandMark,DecodeText,RouteReveal,useReducedMotion} from '../components/motion';import {MonthPicker} from '../components/MonthPicker';import {ThemeToggle} from '../components/ThemeToggle';
 import {locales,languageNames} from '../i18n';
 const links=[['overview','Overview'],['transactions','Transactions'],['budgets','Budgets'],['loans','Loans & credit'],['goals','Savings goals'],['investments','Investments'],['simulator','What-if simulator'],['assistant','AI assistant'],['insights','Insights'],['family','Family'],['reports','Reports'],['settings','Settings']];
 const iconPaths:Record<string,string>={
@@ -60,11 +60,11 @@ export function Layout(){
  const fam=useQuery({queryKey:['family'],queryFn:()=>api<Family>('/api/family')});
  const dash=useQuery({queryKey:['dashboard',scope,month,period],queryFn:()=>dashboard(scope,month,period),enabled:!!user.data&&!!fam.data&&(scope==='personal'||!!fam.data.accepted)});
  const notices=useQuery({queryKey:['notifications'],queryFn:()=>api<Notice[]>('/api/v1/notifications')});
- const [dark,setDark]=useState(localStorage.getItem('ww-theme')?localStorage.getItem('ww-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches),[bell,setBell]=useState(false),[palette,setPalette]=useState(false),[query,setQuery]=useState(''),[offline,setOffline]=useState(!navigator.onLine),[warning,setWarning]=useState(false),[avatarOpen,setAvatarOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);
+ const [bell,setBell]=useState(false),[palette,setPalette]=useState(false),[query,setQuery]=useState(''),[offline,setOffline]=useState(!navigator.onLine),[warning,setWarning]=useState(false),[avatarOpen,setAvatarOpen]=useState(false),[drawerOpen,setDrawerOpen]=useState(false);
  const avatarRef=useRef<HTMLDivElement>(null),avatarButton=useRef<HTMLButtonElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const toast=useToast();function switchParam(k:string,v:string){const n=new URLSearchParams(search);n.set(k,v);setSearch(n)}
  function refresh(){void qc.invalidateQueries()}
- useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('ww-theme',dark?'dark':'light')},[dark]);
+
  useEffect(()=>{if(user.data){void i18n.changeLanguage(user.data.language);localStorage.setItem('lang',user.data.language)}},[user.data?.language,i18n]);
  useEffect(()=>{if(fam.data&&scope==='family'&&!fam.data.accepted){const next=new URLSearchParams(search);next.set('scope','personal');setSearch(next)}},[fam.data,scope,search,setSearch]);
  useEffect(()=>{const fn=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(true)}if(e.key==='Escape'){setAvatarOpen(false)}};document.addEventListener('keydown',fn);const online=()=>{setOffline(false);refresh()},off=()=>setOffline(true);window.addEventListener('online',online);window.addEventListener('offline',off);const tick=setInterval(()=>setWarning(sessionState().expiry-Date.now()<60000),5000);return()=>{document.removeEventListener('keydown',fn);window.removeEventListener('online',online);window.removeEventListener('offline',off);clearInterval(tick)}},[]);
@@ -76,10 +76,10 @@ export function Layout(){
  const pageName=t(links.find(x=>location.pathname.endsWith('/'+x[0]))?.[1]||'Overview'),initials=user.data.email.slice(0,2).toUpperCase();
  const jump=(p:string)=>{navigate('/'+p+suffix);setAvatarOpen(false)};
  return <div className="shell"><a className="skip" href="#main">Skip to content</a>
- <div className="workspace"><header className="topbar"><div className="topbar-left"><div className="brand topbar-brand"><BrandMark/><span className="brand-name">WealthWise AI<small>PERSONAL INTELLIGENCE</small></span></div><button ref={menuButton} className="drawer-trigger" type="button" aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog" onClick={()=>{setDrawerOpen(true);setAvatarOpen(false)}}><NavIcon name="menu"/><span>Menu</span><span className="drawer-trigger-chev" aria-hidden="true">⌄</span></button>
+ <div className="workspace"><header className="topbar"><div className="topbar-left"><button className="brand topbar-brand topbar-home" aria-label="WealthWise AI home PERSONAL INTELLIGENCE" onClick={()=>navigate('/')}><BrandMark/><span className="brand-name">WealthWise AI<small>PERSONAL INTELLIGENCE</small></span></button><button ref={menuButton} className="drawer-trigger" type="button" aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog" onClick={()=>{setDrawerOpen(true);setAvatarOpen(false)}}><NavIcon name="menu"/><span>Menu</span><span className="drawer-trigger-chev" aria-hidden="true">⌄</span></button>
  <div className="workspace-switch"><span className="workspace-label">WORKSPACE</span><select aria-label="Workspace" value={scope} onChange={e=>switchParam('scope',e.target.value)}><option value="personal">{t('Personal')}</option>{fam.data.accepted&&<option value="family">{fam.data.label||t('Family')}</option>}</select></div></div>
  <div className="actions"><button className="icon" aria-label="Search commands" onClick={()=>setPalette(true)}><NavIcon name="search"/></button><MonthPicker value={month} locale={user.data.language} onChange={v=>switchParam('month',v)}/><select aria-label="Language" value={user.data.language} onChange={e=>void prefs(e.target.value,user.data!.currency)}>{locales.map((l,i)=><option key={l} value={l}>{languageNames[i]}</option>)}</select><select aria-label="Currency" value={user.data.currency} onChange={e=>void prefs(user.data!.language,e.target.value)}>{['INR','USD','EUR','GBP','JPY','AED','CAD','AUD'].map(x=><option key={x}>{x}</option>)}</select>
- <button className="icon theme-toggle" aria-label="Toggle dark mode" aria-pressed={dark} onClick={e=>wipeTheme(!dark,setDark,e.currentTarget)}><NavIcon name={dark?'sun':'moon'}/></button>
+ <ThemeToggle/>
  <button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}><NavIcon name="bell"/>{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button>
  <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} onClick={()=>setAvatarOpen(v=>!v)}>{initials}</button>{avatarOpen&&<div className="avatar-fan"><small>{user.data.email}</small><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{setAvatarOpen(false);void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
  {offline&&<div role="status" className="notice">Offline - current session view only; new transactions may be queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}
@@ -89,6 +89,8 @@ export function Layout(){
  {bell&&<Dialog title="Notifications" onClose={()=>setBell(false)}>{(notices.data||[]).map(n=><article key={n.id} className="notice"><strong>{n.subject}</strong><p>{n.body}</p>{!n.read_at&&<button onClick={async()=>{await api('/api/v1/notifications/'+n.id+'/read','PATCH');refresh();toast('Notification marked as read')}}>Mark read</button>}</article>)}{!notices.data?.length&&<p>No notifications</p>}</Dialog>}
  {palette&&<Dialog title="Command palette" onClose={()=>setPalette(false)}><input aria-label="Search commands" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/>{links.filter(x=>x[1].toLowerCase().includes(query.toLowerCase())).map(([p,l])=><button key={p} className="row-btn" onClick={()=>{jump(p);setPalette(false)}}>{t(l)}</button>)}<button className="row-btn" onClick={()=>{setPalette(false);void logout()}}>Sign out account</button></Dialog>}</div>
 }
+
+
 
 
 

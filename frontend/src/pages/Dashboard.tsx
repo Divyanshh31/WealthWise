@@ -1,10 +1,10 @@
-import {useEffect,useState,type CSSProperties} from 'react';
+import {useEffect,useMemo,useState,type CSSProperties} from 'react';
 import {AreaChart,Area,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid,PieChart,Pie,Cell} from 'recharts';
 import {useTranslation} from 'react-i18next';
 import {useSearchParams} from 'react-router-dom';
 import {useWorkspace} from './Layout';
 import {Card,fmt,useToast} from '../components/ui';
-import {Odometer,useReducedMotion} from '../components/motion';
+import {Odometer} from '../components/motion';
 import type {Money} from '../api/types';
 type Goal={id?:string;name:string;saved:Money;amount:Money;progress:number};
 type Snapshot={label:string;value:Money;detail:string};
@@ -22,12 +22,12 @@ function GoalStack({goals,currency,locale}:{goals:Goal[];currency:string;locale:
  <div className="row goal-money"><span>{fmt(g.saved?.amount,currency,locale)} of {fmt(g.amount?.amount,currency,locale)}</span><b>{Math.round((g.progress||0)*100)}%</b></div><progress aria-label={g.name+' progress'} max={1} value={Math.max(0,Math.min(1,g.progress??0))}/></article>})}</div>
 }
 export function DashboardPage(){
- const {t}=useTranslation(),{dashboard:d,account,period}=useWorkspace(),[q,setQ]=useSearchParams(),reduce=useReducedMotion();
+ const {t}=useTranslation(),{dashboard:d,account,period}=useWorkspace(),[q,setQ]=useSearchParams();
  const v=d as unknown as {selected:{balance:Money;income:Money;expenses:Money;categories:Record<string,Money>};balanceSeries:{month:string;balance:Money}[];netWorth:Money;netChangeRatio:number;budgetAlerts:{name:string;ratio:number}[];upcomingDues:{name:string;date:string;payment:Money}[];goals:Goal[];combinedAvailable:boolean;freeCashFlow:Money;debtTotal:Money};
  const m=(x:Money)=>fmt(x?.amount,account.currency,account.language);
- const values=v.balanceSeries.map(x=>({month:x.month,amount:x.balance.amount}));
- const cats=Object.entries(v.selected.categories).filter(x=>x[1].amount!==null).map(([name,x])=>({name,value:x.amount||0}));
- const colors=['#639d91','#ffa4a4','#9fbcb0','#cc777d','#ffbabb','#d9d4b1'];const chartCats=cats.filter(x=>x.value>0);
+ const values=useMemo(()=>v.balanceSeries.map(x=>({month:x.month,amount:x.balance.amount})),[v.balanceSeries]);
+ const cats=useMemo(()=>Object.entries(v.selected.categories).filter(x=>x[1].amount!==null).map(([name,x])=>({name,value:x.amount||0})),[v.selected.categories]);
+ const colors=['#639d91','#ffa4a4','#9fbcb0','#cc777d','#ffbabb','#d9d4b1'];const chartCats=useMemo(()=>cats.filter(x=>x.value>0),[cats]);
  const total=v.selected.expenses;
  const cashflow=v.freeCashFlow, debt=v.debtTotal;
  const snapshots:Snapshot[]=[{label:'Net worth',value:v.netWorth,detail:'Assets minus recorded liabilities'},{label:'Free cash flow',value:cashflow,detail:'Server-calculated available cash flow'},{label:'Outstanding debt',value:debt,detail:'Recorded debt balance'}];
@@ -37,16 +37,17 @@ export function DashboardPage(){
  <div className="overview-grid">
  <Card className="hero"><div className="row"><span className="balance-label">{t('Ledger balance')}</span><select aria-label="Chart period" value={period} onChange={e=>{const n=new URLSearchParams(q);n.set('period',e.target.value);setQ(n)}}>{[3,6,12].map(x=><option key={x} value={x}>{x} months</option>)}</select></div>
  <h1>{number(v.selected.balance)}</h1><div className="balance-meta">Net cash-flow change vs last month: {v.netChangeRatio==null?'-':Math.round(v.netChangeRatio*100)+'%'}</div>
- {v.combinedAvailable?<div className="chart" aria-label="Monthly balance graph"><ResponsiveContainer width="100%" height="100%"><AreaChart data={values} margin={{top:15,bottom:0,left:0,right:6}}><defs><linearGradient id="balance-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#87f0c1" stopOpacity={.55}/><stop offset="100%" stopColor="#87f0c1" stopOpacity={.02}/></linearGradient></defs><CartesianGrid strokeDasharray="4 5" stroke="#c1e5d646" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fontSize:11}}/><YAxis hide/><Tooltip formatter={(value:number)=>fmt(value,currency,locale)}/><Area type="monotone" dataKey="amount" stroke="#a7f4c8" strokeWidth={3} fill="url(#balance-fill)" isAnimationActive={!reduce} animationDuration={750}/></AreaChart></ResponsiveContainer></div>:<p role="status">Missing exchange rates. Combined totals unavailable; add manual rates in Settings.</p>}
+ {v.combinedAvailable?<div className="chart" aria-label="Monthly balance graph"><ResponsiveContainer width="100%" height="100%"><AreaChart data={values} margin={{top:15,bottom:0,left:0,right:6}}><defs><linearGradient id="balance-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#87f0c1" stopOpacity={.55}/><stop offset="100%" stopColor="#87f0c1" stopOpacity={.02}/></linearGradient></defs><CartesianGrid strokeDasharray="4 5" stroke="#c1e5d646" vertical={false}/><XAxis dataKey="month" axisLine={false} tickLine={false} tick={{fontSize:11}}/><YAxis hide/><Tooltip formatter={(value:number)=>fmt(value,currency,locale)}/><Area type="monotone" dataKey="amount" stroke="#a7f4c8" strokeWidth={3} fill="url(#balance-fill)" isAnimationActive={false}/></AreaChart></ResponsiveContainer></div>:<p role="status">Missing exchange rates. Combined totals unavailable; add manual rates in Settings.</p>}
  <div className="stats-row"><div><small>Money in</small><strong>{number(v.selected.income)}</strong></div><div><small>Money out</small><strong>{number(v.selected.expenses)}</strong></div></div>
  <details><summary>View underlying chart data</summary><table><caption>Monthly balance</caption><thead><tr><th>Month</th><th>Balance</th></tr></thead><tbody>{values.map(x=><tr key={x.month}><td>{x.month}</td><td>{fmt(x.amount,currency,locale)}</td></tr>)}</tbody></table></details></Card>
- <Card className="spending-card" title={t('Spending breakdown')}><p className="card-subtitle">Where your money went this month</p><div className="chart" aria-label="Spending category graph">{chartCats.length>0?<ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={chartCats} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="91%" paddingAngle={3} stroke="none" startAngle={90} endAngle={-270} isAnimationActive={!reduce} animationDuration={650}>{chartCats.map(x=><Cell key={x.name} fill={colors[cats.findIndex(c=>c.name===x.name)%colors.length]}/>)}</Pie><Tooltip formatter={(value:number)=>fmt(value,currency,locale)}/></PieChart></ResponsiveContainer>:<div className="empty">No spending yet.</div>}</div><div className="breakdown-total">Total spent <strong>{number(total)}</strong></div><div className="category-list">{cats.map((x,i)=><div className="category-row" key={x.name}><span className="category-name"><i className="category-dot" style={{'--cat-color':colors[i%colors.length]} as CSSProperties}/>{t(x.name)}</span><strong>{fmt(x.value,currency,locale)}</strong></div>)}</div></Card>
+ <Card className="spending-card" title={t('Spending breakdown')}><p className="card-subtitle">Where your money went this month</p><div className="chart" aria-label="Spending category graph">{chartCats.length>0?<ResponsiveContainer width="100%" height="100%"><PieChart><Pie data={chartCats} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="91%" paddingAngle={3} stroke="none" startAngle={90} endAngle={-270} isAnimationActive={false}>{chartCats.map(x=><Cell key={x.name} fill={colors[cats.findIndex(c=>c.name===x.name)%colors.length]}/>)}</Pie><Tooltip formatter={(value:number)=>fmt(value,currency,locale)}/></PieChart></ResponsiveContainer>:<div className="empty">No spending yet.</div>}</div><div className="breakdown-total">Total spent <strong>{number(total)}</strong></div><div className="category-list">{cats.map((x,i)=><div className="category-row" key={x.name}><span className="category-name"><i className="category-dot" style={{'--cat-color':colors[i%colors.length]} as CSSProperties}/>{t(x.name)}</span><strong>{fmt(x.value,currency,locale)}</strong></div>)}</div></Card>
  </div>
  <SnapshotCarousel items={snapshots} currency={currency} locale={locale}/>
  <div className="overview-grid"><Card title="Upcoming payments"><p className="card-subtitle">Stay ahead of your due dates</p><div className="metric-list">{v.upcomingDues.length?v.upcomingDues.map(x=><div className="row" key={x.name+x.date}><span><b>{x.name}</b><br/><small>{x.date}</small></span><b>{m(x.payment)}</b></div>):<p>No upcoming payments</p>}</div></Card><Card title="Budget alerts"><p className="card-subtitle">A quick view of spending limits</p>{v.budgetAlerts.length?v.budgetAlerts.map(b=><div className="notice" key={b.name}><div className="row"><b>{b.name}</b><strong>{Math.round(b.ratio*100)}%</strong></div><progress aria-label={b.name+' budget utilization'} max={1} value={Math.min(1,Math.max(0,b.ratio))}/></div>):<p>Within limits</p>}</Card></div>
  <Card title={t('Savings goals')}><p className="card-subtitle">Drag to rearrange your view or use the arrows.</p><GoalStack goals={v.goals} currency={currency} locale={locale}/></Card>
  </div>
 }
+
 
 
 

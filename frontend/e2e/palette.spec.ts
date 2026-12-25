@@ -27,8 +27,9 @@ test.describe('first-paint curl palette',()=>{
  });
 });
 test('reduced motion retains a brief visible curtain and a static curl background',async({page})=>{
+ await page.addInitScript(()=>{(window as any).__introOpened=false;new MutationObserver(entries=>{for(const r of entries)if(r.target instanceof Element&&r.target.id==='ww-boot'&&r.target.classList.contains('is-opening'))(window as any).__introOpened=true}).observe(document,{subtree:true,attributes:true,attributeFilter:['class']})});
  await page.goto('/',{waitUntil:'commit'});await expect(page.locator('#ww-boot .curtain-logo')).toBeVisible();
- await expect(page.locator('#ww-boot')).toHaveClass(/is-opening/,{timeout:5000});
  await expect(page.locator('#ww-boot')).toHaveCount(0,{timeout:5000});
+ expect(await page.evaluate(()=>(window as any).__introOpened)).toBe(true);
  await expect(page.locator('canvas.curl-field')).toHaveAttribute('data-live','static');
 });
