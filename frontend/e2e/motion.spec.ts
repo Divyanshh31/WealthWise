@@ -38,7 +38,9 @@ test.describe('cinematic motion',()=>{
   await expect(row).toHaveAttribute('data-removing','true');
   await expect(row).toHaveCount(0);
   await expect(page.locator('.toast-stack')).toContainText('Transaction deleted');
-  await page.reload();await expect(page.getByRole('heading',{name:'Transactions',exact:true}).first()).toBeVisible({timeout:30000});
+  await page.reload();
+ await expect(page.locator('.tour-player')).toBeVisible();
+ await page.getByRole('link',{name:/Continue where you left off/}).click();await expect(page.getByRole('heading',{name:'Transactions',exact:true}).first()).toBeVisible({timeout:30000});
   await expect(page.locator('.boot-curtain')).toHaveCount(0,{timeout:4000});
   expect(errors).toEqual([]);
  });

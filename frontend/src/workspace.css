@@ -1,0 +1,114 @@
+/* Workspace summaries and conversation share the existing theme tokens. */
+.workspace .page-title{justify-content:flex-start;gap:16px;align-items:center}
+.page-title>div:nth-child(2),.filter-grid>*,.filter-grid input{min-width:0}
+.filter-grid input{max-width:100%}
+.page-title .date-badge{margin-inline-start:auto}
+.section-emblem,.ai-spark{flex:none}
+.section-emblem{
+ width:58px;height:58px;display:grid;place-items:center;border-radius:19px;
+ color:#244e45;background:linear-gradient(145deg,#b5dcd8,#e7f0d9);
+ box-shadow:var(--shadow-rest),inset 0 1px 0 #ffffff85;transform:rotate(-5deg)
+}
+.section-emblem .nav-icon,.section-emblem svg{width:29px;height:29px}
+.section-emblem svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+.ai-spark{width:19px;height:19px}
+.brief,.copilot,.route-reveal .record{font-variant-numeric:tabular-nums}
+.brief{margin:0 0 20px;background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-rest)}
+.brief-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(160px,.84fr);gap:8px;padding:8px}
+.brief-value{
+ position:relative;isolation:isolate;overflow:hidden;min-width:0;border-radius:15px;
+ padding:17px 18px;display:flex;flex-direction:column;justify-content:center;gap:7px;
+ background:color-mix(in srgb,var(--tint) 32%,var(--card));--tint:var(--swatch-mint)
+}
+.brief-value:nth-child(2){--tint:var(--swatch-blush)}
+.brief-value:nth-child(3){--tint:var(--swatch-mint);background:var(--hero)}
+.brief-value::after,.welcome-ai::after{
+ content:"";position:absolute;z-index:-1;width:88px;aspect-ratio:1;border-radius:50%;
+ right:-34px;bottom:-54px;border:1px solid currentColor;opacity:.095;
+ box-shadow:0 0 0 10px transparent,0 0 0 11px currentColor,0 0 0 21px transparent,0 0 0 22px currentColor
+}
+.brief-value small,.chat-heading small,.brief-table small,.evidence{font-size:.76rem;font-weight:650}
+.brief-value strong{font-size:clamp(1.05rem,1.7vw,1.6rem);letter-spacing:-.035em;line-height:1.22;overflow-wrap:anywhere}
+.brief-tools{display:grid;gap:6px}
+.brief-tools :is(button,a){display:flex;align-items:center;justify-content:center;gap:9px;border-radius:13px;padding:8px;font-size:.8rem;font-weight:750;text-align:center}
+.brief-tools a,.welcome-ai{color:#fffdf4;background:radial-gradient(ellipse at top right,#497b70,transparent 75%),#214f48}
+.brief-tools a:hover{background:#356d64}
+.brief-tools a svg,.welcome-ai svg{color:var(--swatch-blush)}
+.brief>.brief-table,.brief>p,.brief>.experiment{margin:8px 20px 18px}
+.brief-table>div,.experiment>div,.evidence,.chat-heading,.composer>div{
+ display:flex;align-items:center;justify-content:space-between;gap:10px
+}
+.brief-table>div{display:grid;grid-template-columns:1.2fr 1fr 1fr;padding:10px 0;font-size:.87rem;overflow-wrap:anywhere}
+.brief-table>div+div,.experiment>div{border-top:1px solid var(--line)}
+.brief-table>div>:not(:first-child){text-align:end}
+.brief-table progress{grid-column:1/-1;width:100%;height:6px;accent-color:var(--blue)}
+.experiment{padding:15px;border-radius:14px;background:var(--field)}
+.experiment label{display:block;font-weight:700}
+.experiment input{display:block;width:100%;accent-color:var(--blue);padding:0;cursor:pointer}
+.experiment>div{padding:10px 0;flex-wrap:wrap}
+.experiment output{font-size:1.25rem;font-weight:850;color:var(--blue)}
+.route-reveal .record{padding:16px;margin-top:14px;border:1px solid var(--line);border-radius:17px;background:color-mix(in srgb,var(--field) 70%,var(--card));overflow-wrap:anywhere}
+.route-reveal .record h3{margin:0 0 8px;display:flex;align-items:center;gap:9px}
+.route-reveal .record h3:before,.route-reveal .card:not(.hero)>h2:before{
+ content:"";display:inline-block;vertical-align:middle;width:8px;height:17px;background:var(--swatch-mint);border-radius:8px;margin-inline-end:9px
+}
+.route-reveal .record:nth-of-type(even) h3:before,.record-grid>.card:nth-child(even)>h2:before{background:var(--swatch-coral)}
+.record .row>span:first-child{text-transform:capitalize;color:var(--muted)}
+.record .actions{margin-top:12px}
+.forecast-figure{font-size:clamp(1.4rem,3vw,2.2rem);font-weight:800;color:var(--blue);margin:12px 0}
+.copilot{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(295px,1fr);gap:20px;align-items:start}
+.copilot>*{min-width:0;overflow-wrap:anywhere}
+.chat-heading{justify-content:flex-start}
+.chat-heading>.ai-spark{width:36px;height:36px;color:var(--blue)}
+.chat-heading h2{margin:0}
+.chat-heading button{margin-inline-start:auto}
+.transcript{max-height:48vh;overflow-y:auto;overscroll-behavior:contain;padding:4px;margin:14px -4px;scrollbar-width:thin}
+.welcome-ai{position:relative;overflow:hidden;isolation:isolate;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:17px;padding:28px;border-radius:18px;min-height:195px}
+.welcome-ai::after{width:225px;right:-58px;bottom:-88px;opacity:.12}
+.welcome-ai h3{font-size:clamp(1.25rem,2vw,1.8rem);max-width:24ch;line-height:1.18;letter-spacing:-.035em;margin:0;color:inherit}
+.welcome-ai svg{width:34px;height:34px}
+.transcript article{padding-bottom:12px}
+.transcript .bubble{margin:8px 0 13px auto;background:var(--swatch-mint);color:#203632;width:fit-content;max-width:90%;border-radius:18px 18px 4px 18px;padding:11px 16px;font-weight:650;white-space:pre-wrap}
+.transcript .answer{line-height:1.6;white-space:pre-wrap}
+.transcript blockquote{margin:12px 0;padding:14px;background:var(--field);border-inline-start:4px solid var(--accent)}
+.evidence{color:var(--muted);margin:14px 0 0;flex-wrap:wrap}
+.evidence a{color:var(--blue);text-decoration:underline}
+.composer{border:1px solid var(--line);border-radius:18px;padding:10px;background:var(--field);margin:14px 0}
+.composer:focus-within{outline:2px solid var(--blue);outline-offset:2px}
+.composer textarea{display:block;font:inherit;resize:vertical;background:transparent;width:100%;border:0;min-height:62px;box-shadow:none}
+.composer button[aria-pressed=true]{background:var(--swatch-mint);color:#203632}
+.suggestions{display:flex;gap:7px;flex-wrap:wrap}
+.suggestions button,.chat-heading button,.composer button{font-size:.8rem;min-height:36px;padding:8px 12px;border-radius:13px}
+.prompt-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.prompt-grid button{display:flex;flex-direction:column;align-items:flex-start;text-align:start;gap:9px;padding:12px;font-size:.83rem;border-radius:15px;background:var(--field)}
+.prompt-grid button span{display:grid;place-items:center;border-radius:11px;width:32px;height:32px;background:var(--swatch-mint);color:#203632;font-size:1.2rem}
+.prompt-grid button:nth-child(4n+2) span,.prompt-grid button:nth-child(4n+3) span{background:var(--swatch-blush)}
+@media(prefers-reduced-motion:no-preference){
+ .prompt-grid button,.brief-tools a,.suggestions button{transition:transform .2s var(--ww-ease)}
+ .prompt-grid button:enabled:hover,.brief-tools a:hover,.suggestions button:enabled:hover{transform:translateY(-2px)}
+ .transcript article,.brief>.brief-table,.brief>.experiment{--rise:7px;animation:ww-arrive .24s var(--ww-ease)}
+}
+@media(max-width:900px){
+ .copilot{grid-template-columns:1fr;gap:0}
+ .brief-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .brief-tools{grid-column:1/-1;grid-template-columns:1fr 1fr}
+ .brief-value{padding:12px}
+}
+@media(max-width:560px){
+ .workspace .page-title{gap:10px;flex-direction:row;align-items:center}
+ .page-title .section-emblem{width:39px;height:39px;border-radius:13px}
+ .section-emblem .nav-icon,.section-emblem svg{width:22px;height:22px}
+ .workspace .page-title h1{overflow-wrap:anywhere;font-size:1.6rem}
+ .brief-tools button,.brief-tools a{min-width:0;overflow-wrap:anywhere}
+ .workspace .filter-grid{grid-template-columns:minmax(0,1fr)}
+ .brief-grid{gap:4px;padding:5px}
+ .brief-value{padding:10px 6px;justify-content:flex-start;overflow-wrap:anywhere}
+ .brief-value small,.brief-table>div,.brief-table small{font-size:.72rem}
+ .brief-value strong{font-size:.88rem}
+ .brief>.brief-table,.brief>.experiment{margin:6px 10px 14px}
+ .welcome-ai{padding:19px;min-height:135px}
+ .chat-heading{flex-wrap:wrap}
+ .copilot .card{padding:14px}
+ .suggestions button{font-size:.75rem;padding:7px 9px}
+}
+@media print{.brief-tools,.section-emblem,.suggestions,.composer,.tools-rail{display:none}.transcript{max-height:none;overflow:visible}}

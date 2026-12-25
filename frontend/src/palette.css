@@ -212,3 +212,63 @@ html.ww-motion-busy:not(.theme-wiping) .decode-text>span[aria-hidden]{animation:
 .topbar-home:hover{border:0}
 .dashboard-stack>.snapshot,.dashboard-stack>.overview-grid:nth-of-type(2),.dashboard-stack>.card{content-visibility:auto;contain-intrinsic-size:auto 240px}
 
+/* Contact, ambient and directional light. Keep shadow geometry static. */
+:root{
+ --shadow-rest:0 1px 2px #233d3a10,0 5px 12px -6px #233d3a18,0 18px 42px -18px #356d641a;
+ --shadow-lift:0 2px 4px #233d3a0d,0 9px 18px -6px #233d3a1a,0 22px 44px -16px #356d642b;
+ --shadow-cta:0 2px 3px #233d3a1a,0 6px 14px -4px #356d6433,0 14px 28px -12px #356d6429;
+ --edge:inset 0 1px 0 #ffffff9c;
+}
+html[data-theme=dark]{
+ --shadow-rest:0 1px 2px #08151245,0 6px 16px -6px #08151255,0 18px 44px -18px #08151255;
+ --shadow-lift:0 2px 6px #08151255,0 10px 20px -6px #08151266,0 24px 48px -16px #08151280;
+ --shadow-cta:0 1px 3px #08151255,0 6px 16px -5px #b5dcd82b,0 15px 32px -10px #b5dcd81c;
+ --edge:inset 0 1px 0 #f9f7e81a;
+}
+body :is(.card,.snapshot,.goal-tile,.landing-feature-card,.landing-steps>article,.landing-stat-strip,.landing-final,.landing-secondary){
+ box-shadow:var(--edge),var(--shadow-rest);
+ border-color:color-mix(in srgb,var(--line) 92%,var(--text));
+}
+body :is(.primary,.landing-primary,.drawer-trigger){box-shadow:var(--edge),var(--shadow-cta)}
+body .goal-tile[data-dragging=true]{box-shadow:var(--shadow-lift)}
+body :is(.landing-cta-row,.row,.overview-grid,.dashboard-stack,.goal-stack,.snapshot){overflow:visible}
+body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article,.goal-tile){
+ position:relative;transition:transform .31s var(--ww-spring);
+}
+body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article,.goal-tile)::after{
+ content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ opacity:0;box-shadow:var(--shadow-lift);transition:opacity .23s var(--ww-ease);
+}
+body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article,.goal-tile):focus-visible::after{opacity:1}
+@media(hover:hover) and (pointer:fine){
+ body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article,.goal-tile):not(:disabled,[data-dragging=true]):hover::after{opacity:1}
+}
+body :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+body :is(table,td,th,.card,.snapshot,.goal-tile,.landing-mock,.landing-stat-strip,.month-picker,.month-popover,.metric,.transaction-row,input[type=number]){font-variant-numeric:tabular-nums}
+body .skeleton{background:var(--field);border:1px solid var(--line);animation:none}
+body .empty{border:1px dashed var(--line);background:var(--field);border-radius:14px;padding:clamp(14px,2vw,24px)}
+body .route-reveal{animation:none}
+@media(prefers-reduced-motion:no-preference){
+ body .route-reveal[data-enter=true],body .page-title,.landing-main,.auth-shell{
+  --rise:8px;animation:ww-arrive 280ms var(--ww-ease) backwards;
+ }
+ body .route-reveal[data-enter=true]{animation-delay:35ms}
+ html.ww-motion-busy:not(.theme-wiping) :is(.landing-main,.auth-shell){animation:none}
+ body .month-popover,.month-cell[aria-pressed=true],.drawer-link.active .drawer-icon{
+  --rise:5px;animation:ww-arrive .21s var(--ww-ease) backwards;
+ }
+ body .skeleton{animation:ww-loading 1.6s ease-in-out infinite}
+ @keyframes ww-loading{50%{opacity:.8}}
+ @media(hover:hover) and (pointer:fine){
+  body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article):not(:disabled):hover{
+   transform:translate3d(0,-2px,0);transition:transform .19s var(--ww-ease);
+  }
+ }
+ body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon):not(:disabled):is(:active,:hover:active){
+  transform:scale(.975);transition:transform 80ms var(--ww-ease);
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ body :is(.primary,.landing-primary,.landing-secondary,.drawer-trigger,.drawer-link,.icon,.landing-feature-card,.landing-steps>article,.goal-tile),
+ body :is(button,a,article)::after{transition:none!important;transform:none!important}
+}

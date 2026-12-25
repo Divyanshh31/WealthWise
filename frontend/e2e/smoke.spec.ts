@@ -19,6 +19,8 @@ test('synthetic demo, create/edit transaction, refresh, logout',async({page})=>{
  await page.getByRole('button',{name:'Save',exact:true}).click();
  await expect(page.getByRole('row').filter({hasText:'Synthetic React edited'})).toBeVisible();
  await page.reload();
+ await expect(page.locator('.tour-player')).toBeVisible();
+ await page.getByRole('link',{name:/Continue where you left off/}).click();
  await expect(page.getByRole('row').filter({hasText:'Synthetic React edited'})).toBeVisible({timeout:15000});
  const axe=await new AxeBuilder({page}).analyze();
  console.log('Axe violation IDs:',axe.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(',')).join('; ')||'none');
@@ -48,7 +50,9 @@ test('statement wizard and assistant server calculation; language preference',as
  await expect(page.getByText('Source: calculation',{exact:false})).toBeVisible({timeout:15000});
  await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('hi-IN');
  await expect(page.getByRole('combobox',{name:'Language',exact:true})).toHaveValue('hi-IN');
- await page.reload();await expect(page.getByRole('combobox',{name:'Language',exact:true})).toHaveValue('hi-IN',{timeout:15000});
+ await page.reload();
+ await expect(page.locator('.tour-player')).toBeVisible();
+ await page.getByRole('link',{name:/Continue where you left off/}).click();await expect(page.getByRole('combobox',{name:'Language',exact:true})).toHaveValue('hi-IN',{timeout:15000});
  expect(errors).toEqual([]);
 });
 

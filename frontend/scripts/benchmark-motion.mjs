@@ -19,6 +19,6 @@ try{
  const initial=await p.evaluate(()=>({frames:window.__wwFrames,long:window.__wwLong}));
  const first={curtain:stats(initial.frames.filter(x=>x.kind==='curtain')),theme:stats(initial.frames.filter(x=>x.kind==='theme')),idle:stats(initial.frames.filter(x=>x.kind==='idle').slice(-60)),longTasks:initial.long.length};
  const themes=[];for(let i=0;i<2;i++){await p.evaluate(()=>{window.__wwFrames=[]});await p.getByRole('button',{name:'Toggle dark mode'}).click();await p.waitForTimeout(1300);const f=await p.evaluate(()=>window.__wwFrames);themes.push(stats(f.filter(x=>x.kind==='theme')))}
- await p.reload({waitUntil:'commit'});await p.locator('#ww-boot').waitFor({state:'hidden'});await p.locator('.hero').waitFor({timeout:30000});await p.waitForTimeout(300);const refresh=await p.evaluate(()=>window.__wwFrames);
+ await p.reload({waitUntil:'commit'});await p.locator('#ww-boot').waitFor({state:'hidden'});await p.locator('.tour-player').waitFor({timeout:30000});await p.waitForTimeout(300);const refresh=await p.evaluate(()=>window.__wwFrames);
  console.log(JSON.stringify({environment:'Chrome headless on laptop, 1440 x 900, requestAnimationFrame callbacks',first,additionalThemeSweeps:themes,authenticatedReloadCurtain:stats(refresh.filter(x=>x.kind==='curtain'))},null,2));
 }finally{await browser.close()}

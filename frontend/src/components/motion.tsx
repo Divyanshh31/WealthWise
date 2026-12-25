@@ -1,4 +1,4 @@
-import {useEffect,useMemo,useState,type ReactNode} from 'react';
+import {cloneElement,useLayoutEffect,useRef,type ReactElement,type CSSProperties,useEffect,useMemo,useState,type ReactNode} from 'react';
 
 export function useReducedMotion(){
  const query=()=>typeof window!=='undefined'&&typeof window.matchMedia==='function'&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -61,7 +61,109 @@ export function wipeTheme(next:boolean,update:(value:boolean)=>void,_origin:HTML
  }catch{root.dataset.theme=next?'dark':'light'}finally{update(next);end()}})()
 }
 export function CheckDraw(){return <svg className="check-draw" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.8"/><path d="m8 14 4 4 8-9" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>}
-export function RouteReveal({children}:{children:ReactNode}){return <div className="route-reveal">{children}</div>}
+// Keep the original grid items and their event handlers, including native drag targets.
+type Surface = ReactElement<{ref?: React.Ref<HTMLElement>; style?: CSSProperties; 'data-arrival'?:string}>;
+const stagger = (index:number) => ({'--stagger-i':Math.min(index,6)} as CSSProperties);
+
+export function InViewReveal({children,index=0}:{children:Surface;index?:number}){
+ const target=useRef<HTMLElement>(null);
+ useLayoutEffect(()=>{
+  const el=target.current;
+  if(!el || !window.IntersectionObserver) return;
+  const preference=matchMedia('(prefers-reduced-motion: reduce)');
+  if(preference.matches) return;
+  el.dataset.arrival='waiting';
+  let cancel=()=>{};
+  const show=()=>{
+   observer.disconnect();
+   cancel();
+   el.dataset.arrival='ready';
+  };
+  const observer=new IntersectionObserver(entries=>{
+   if(entries.some(entry=>entry.intersectionRatio>=.12)){
+    observer.disconnect();
+    cancel=whenIdle(show);
+   }
+  },{threshold:.12});
+  observer.observe(el);
+  preference.addEventListener('change',show,{once:true});
+  el.addEventListener('focusin',show,{once:true});
+  return ()=>{
+   cancel();
+   observer.disconnect();
+   preference.removeEventListener('change',show);
+   el.removeEventListener('focusin',show);
+   delete el.dataset.arrival;
+  };
+ },[]);
+ return cloneElement(children,{ref:target,style:{...children.props.style,...stagger(index)}});
+}
+
+export function StaggerText({lines}:{lines:ReactNode[][]}){
+ const [ready,setReady]=useState(false);
+ useLayoutEffect(()=>whenIdle(()=>setReady(true)),[]);
+ let i=0;
+ return <span className="stagger-text" data-ready={ready}>
+  <span className="sr-only">{lines.flat().map((word,n)=><span key={n}>{n?' ':''}{word}</span>)}</span>
+  <span aria-hidden="true">{lines.map((line,n)=><span key={n}>{n>0&&<br/>}{line.map((word,j)=>
+   <span key={j}>{j>0?' ':''}<span className="stagger-word" style={stagger(i++)}>{word}</span></span>
+  )}</span>)}</span>
+ </span>
+}
+
+export function useParallax<T extends HTMLElement>(){
+ const host=useRef<T>(null);
+ const reduced=useReducedMotion();
+ useEffect(()=>{
+  const el=host.current;
+  if(reduced||!el)return;
+  const visual=el.querySelector<HTMLElement>('.landing-visual');
+  const fine=matchMedia('(hover:hover) and (pointer:fine)');
+  let frame=0,x=0,y=0;
+  const clamp=(n:number)=>Math.max(-1,Math.min(1,n));
+  const paint=()=>{
+   frame=0;
+   if(motionBusy())return;
+   const rect=el.getBoundingClientRect();
+   if(rect.bottom<0||rect.top>innerHeight)return;
+   el.style.setProperty('--py',clamp(scrollY/640)*16+'px');
+   if(visual){
+    visual.style.setProperty('--px',x*5+'px');
+    visual.style.setProperty('--tilt',y*1.2+'deg');
+   }
+  };
+  const schedule=()=>{if(!frame&&!motionBusy())frame=requestAnimationFrame(paint)};
+  const move=(event:PointerEvent)=>{
+   if(!visual||event.pointerType==='touch'||!fine.matches||motionBusy())return;
+   const r=visual.getBoundingClientRect();
+   x=clamp(2*(event.clientX-r.left)/r.width-1);
+   y=clamp(1-2*(event.clientY-r.top)/r.height);
+   schedule();
+  };
+  const reset=()=>{x=y=0;schedule()};
+  window.addEventListener('scroll',schedule,{passive:true});
+  document.addEventListener('ww:motion-idle',reset);
+  visual?.addEventListener('pointermove',move,{passive:true});
+  visual?.addEventListener('pointerleave',reset);
+  schedule();
+  return ()=>{
+   cancelAnimationFrame(frame);
+   window.removeEventListener('scroll',schedule);
+   document.removeEventListener('ww:motion-idle',reset);
+   visual?.removeEventListener('pointermove',move);
+   visual?.removeEventListener('pointerleave',reset);
+   el.style.removeProperty('--py');
+   visual?.style.removeProperty('--px');
+   visual?.style.removeProperty('--tilt');
+  };
+ },[reduced]);
+ return host;
+}
+
+export function RouteReveal({children}:{children:ReactNode}){
+ const [enter]=useState(()=>!motionBusy()||document.documentElement.classList.contains('theme-wiping'));
+ return <div className="route-reveal" data-enter={enter}>{children}</div>
+}
 
 
 

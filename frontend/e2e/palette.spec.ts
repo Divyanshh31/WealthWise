@@ -22,6 +22,8 @@ test.describe('first-paint curl palette',()=>{
   expect(await page.locator('html').evaluate(e=>getComputedStyle(e).getPropertyValue('--swatch-mint').trim())).toBe('#b5dcd8');
   await page.reload({waitUntil:'commit'});await expect(page.locator('#ww-boot .curtain-logo')).toBeVisible();
   await expect(page.locator('#ww-boot')).toHaveCount(0,{timeout:5000});
+  await expect(page.locator('.tour-player')).toBeVisible();
+  await page.getByRole('link',{name:/Continue where you left off/}).click();
   await expect(page.locator('.hero')).toBeVisible({timeout:30000});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(1400);
  });

@@ -1,5 +1,7 @@
 target/
 .local/
+.vercel/
+frontend/dist/
 test-mail/
 synthetic-mail/
 .env*

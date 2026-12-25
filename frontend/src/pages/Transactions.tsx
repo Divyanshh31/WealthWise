@@ -1,15 +1,22 @@
+import {useLocation} from 'react-router-dom';
 import {useEffect,useMemo,useRef,useState,type PointerEvent} from 'react';import {useForm} from 'react-hook-form';import {zodResolver} from '@hookform/resolvers/zod';import {z} from 'zod';import {useQuery,useQueryClient} from '@tanstack/react-query';import {useTranslation} from 'react-i18next';
 import {useWorkspace} from './Layout';import {api,ApiError,sessionState} from '../api/client';import {create,update,remove,move,transactions,params} from '../api/resources';import type {Transaction,Row,Currency,Page} from '../api/types';import {useReducedMotion} from '../components/motion';import {Card,Dialog,Confirm,Field,ErrorText,Empty,Loading,fmt,useToast} from '../components/ui';import {useDraft} from '../hooks/useDraft';
 const categories=['Auto','Housing','Food','Shopping','Transport','Bills','Other','Income'] as const;
 const schema=z.object({description:z.string().min(1).max(120),amount:z.coerce.number().positive().finite(),currency:z.enum(['INR','USD','EUR','GBP','JPY','AED','CAD','AUD']),kind:z.enum(['INCOME','EXPENSE']),date:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),category:z.enum(categories)});
 type Form=z.infer<typeof schema>;
 export function TransactionsPage(){const {scope,month,account,family,refresh}=useWorkspace(),{t}=useTranslation(),toast=useToast(),qc=useQueryClient(),reduced=useReducedMotion();const [query,setQuery]=useState(''),[cat,setCat]=useState(''),[kind,setKind]=useState(''),[sort,setSort]=useState('date_desc'),[cursor,setCursor]=useState<string|undefined>(),[selection,setSelection]=useState<string[]>([]),[edit,setEdit]=useState<Row<Transaction>|'new'|null>(null),[imp,setImport]=useState(false),[bulk,setBulk]=useState<'delete'|'share'|null>(null),[error,setError]=useState<unknown>(),[swiped,setSwiped]=useState<string|null>(null),[deleting,setDeleting]=useState<Row<Transaction>|null>(null),[collapsing,setCollapsing]=useState<string[]>([]);const gesture=useRef<{id:string;x:number;y:number}|null>(null);const writable=!(scope==='family'&&family.role==='VIEWER');
+ const location=useLocation();
+ useEffect(()=>{
+  const state=location.state;
+  if(state?.add==='transactions'&&writable)setEdit('new');
+  if(state?.category||state?.search){setQuery(state.search||'');setCat(state.category||'');setCursor(undefined);setKind('')}
+ },[location.key]);
  const from=month+'-01',to=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).toISOString().slice(0,10);
  const filters=useMemo(()=>({q:query,category:cat,kind,sort,from,to,cursor,size:50}),[query,cat,kind,sort,from,to,cursor]);
  const page=useQuery({queryKey:['transactions',scope,filters],queryFn:()=>transactions(scope,filters)});const rows=page.data?.items||[];
  useEffect(()=>{setCursor(undefined);setSelection([]);setSwiped(null)},[scope,month,query,cat,kind,sort]);
  useEffect(()=>{const flush=async()=>{const k='ww-queue:'+sessionState().session;const raw=sessionStorage.getItem(k);if(!raw||!navigator.onLine)return;let entries=JSON.parse(raw) as {scope:typeof scope;data:Transaction}[];for(const entry of [...entries])try{await create('transactions',entry.scope,entry.data);entries.shift();sessionStorage.setItem(k,JSON.stringify(entries))}catch{break}if(!entries.length)sessionStorage.removeItem(k);refresh()};window.addEventListener('online',flush);void flush();return()=>window.removeEventListener('online',flush)},[]);
- function beginSwipe(e:PointerEvent<HTMLTableRowElement>,id:string){if((e.target as HTMLElement).closest('button,input,a,select'))return;gesture.current={id,x:e.clientX,y:e.clientY}}
+ function beginSwipe(e:PointerEvent<HTMLTableRowElement>,id:string){if((e.target as HTMLElement).closest('button,input,a,select'))return;e.currentTarget.setPointerCapture(e.pointerId);gesture.current={id,x:e.clientX,y:e.clientY}}
  function endSwipe(e:PointerEvent<HTMLTableRowElement>,id:string){const start=gesture.current;gesture.current=null;if(!start||start.id!==id)return;const dx=e.clientX-start.x,dy=e.clientY-start.y;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.4)setSwiped(dx<0?id:null)}
  async function collapseAfterDelete(ids:string[]){
   setCollapsing(ids);await new Promise<void>(resolve=>setTimeout(resolve,reduced?0:330));

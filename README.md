@@ -1,4 +1,12 @@
-# Phase 5 local deployment
+# WealthWise AI
+
+[Watch the product tour](https://wealthwise-showcase.vercel.app) · [Explore the workspace guide](WORKSPACE-GUIDE.md)
+
+WealthWise combines a React frontend with a Java backend and PostgreSQL for personal and family finance. The hosted preview shows the homepage and 48-second feature tour. Run the full stack locally for accounts, dashboards and the assistant. Use fictional data only.
+
+To reproduce the static preview, run `npm ci` and `npm run build -- --mode showcase --outDir dist` inside `frontend`. Publish only `frontend/dist`.
+
+## Phase 5 local deployment
 
 React 18 frontend is served at http://127.0.0.1:8080/. See [PHASE-5.md](PHASE-5.md) for verified scope, local startup, and remaining limitations. Existing PostgreSQL data is preserved. This is a synthetic-data demonstration, not a public production release. The legacy documentation below describes prior Phase 4 capabilities; its old browser selectors are not Phase 5 acceptance tests.
 
