@@ -79,3 +79,6 @@ Flyway V7 is applied. The assistant ranks scoped document excerpts using Postgre
 Flyway V8 is applied. Local reports embed licensed Noto fonts and include scoped server calculations, current conversion provenance, category bars, debts, goals and saved scenarios. The app has verified-account notification preferences, a retryable local synthetic outbox, in-app inbox, and a background synthetic bank provider independent of the browser. Job locks use PostgreSQL transaction-scoped advisory locks. See [PHASE-4.md](PHASE-4.md) for contracts, licensing, checks and limitations. Optional Mailpit is localhost only. No real providers.
 
 
+
+## Cinematic frontend refresh
+See [PHASE-5-MOTION.md](PHASE-5-MOTION.md) for the motion walkthrough and verification.

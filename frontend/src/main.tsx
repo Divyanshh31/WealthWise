@@ -5,7 +5,8 @@ import {BrowserRouter,Routes,Route,Navigate} from 'react-router-dom';
 import {registerSW} from 'virtual:pwa-register';
 import {authentic,renew,sessionState,subscribe,clear} from './api/client';
 import {ToastProvider,Loading} from './components/ui';
-import './i18n';import './theme.css';
+import {BootCurtain} from './components/motion';import './i18n';import './theme.css';import './motion.css';
+const savedTheme=localStorage.getItem('ww-theme');document.documentElement.dataset.theme=savedTheme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
 const AuthPage=lazy(()=>import('./pages/Auth').then(m=>({default:m.AuthPage})));
 const Layout=lazy(()=>import('./pages/Layout').then(m=>({default:m.Layout})));
 const DashboardPage=lazy(()=>import('./pages/Dashboard').then(m=>({default:m.DashboardPage})));
@@ -25,4 +26,5 @@ function App(){
  return <Routes><Route element={<Layout/>}><Route index element={<Navigate to="/overview" replace/>}/><Route path="overview" element={<DashboardPage/>}/><Route path="transactions" element={<TransactionsPage/>}/><Route path="budgets" element={<RecordsPage kind="budgets"/>}/><Route path="loans" element={<RecordsPage kind="loans"/>}/><Route path="goals" element={<RecordsPage kind="goals"/>}/><Route path="investments" element={<RecordsPage kind="trades"/>}/><Route path="simulator" element={<SimulatorPage/>}/><Route path="assistant" element={<AssistantPage/>}/><Route path="insights" element={<InsightsPage/>}/><Route path="family" element={<FamilyPage/>}/><Route path="reports" element={<ReportsPage/>}/><Route path="settings" element={<SettingsPage/>}/><Route path="*" element={<Navigate to="/overview" replace/>}/></Route></Routes>
 }
 if(import.meta.env.PROD)registerSW({immediate:true});
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={qc}><BrowserRouter><ToastProvider><Suspense fallback={<Loading/>}><App/></Suspense></ToastProvider></BrowserRouter></QueryClientProvider></React.StrictMode>)
+createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={qc}><BrowserRouter><ToastProvider><BootCurtain/><Suspense fallback={<Loading/>}><App/></Suspense></ToastProvider></BrowserRouter></QueryClientProvider></React.StrictMode>)
+

@@ -1,24 +1,74 @@
-import {useEffect,useState,useMemo} from 'react';import {Outlet,NavLink,useLocation,useNavigate,useSearchParams,useOutletContext} from 'react-router-dom';import {useQuery,useQueryClient} from '@tanstack/react-query';import {useTranslation} from 'react-i18next';import {api,logout,sessionState} from '../api/client';import type {Account,Family,Scope,Notice} from '../api/types';import {dashboard} from '../api/resources';import {Dialog,Loading,ErrorText,useToast} from '../components/ui';import {locales,languageNames} from '../i18n';
-const links=[['overview','Overview','\u25A6'],['transactions','Transactions','\u2194'],['budgets','Budgets','\u25CE'],['loans','Loans & credit','\u25A4'],['goals','Savings goals','\u2606'],['investments','Investments','\u2197'],['simulator','What-if simulator','\u2699'],['assistant','AI assistant','\u2727'],['insights','Insights','\u25C7'],['family','Family','\u2667'],['reports','Reports','\u25A7'],['settings','Settings','\u2699']];
+import {useEffect,useState,useMemo,useRef} from 'react';
+import {Outlet,NavLink,useLocation,useNavigate,useSearchParams,useOutletContext} from 'react-router-dom';
+import {useQuery,useQueryClient} from '@tanstack/react-query';
+import {useTranslation} from 'react-i18next';
+import {api,logout,sessionState} from '../api/client';
+import type {Account,Family,Scope,Notice} from '../api/types';
+import {dashboard} from '../api/resources';
+import {Dialog,Loading,ErrorText,useToast} from '../components/ui';
+import {BrandMark,DecodeText,RouteReveal,wipeTheme} from '../components/motion';
+import {locales,languageNames} from '../i18n';
+const links=[['overview','Overview'],['transactions','Transactions'],['budgets','Budgets'],['loans','Loans & credit'],['goals','Savings goals'],['investments','Investments'],['simulator','What-if simulator'],['assistant','AI assistant'],['insights','Insights'],['family','Family'],['reports','Reports'],['settings','Settings']];
+const iconPaths:Record<string,string>={
+ overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ transactions:'M3 7h17l-4-4 M20 17H3l4 4 M20 7l-4 4 M3 17l4-4',
+ budgets:'M4 19V9m5 10V5m6 14V12m5 7V7 M2 21h20',
+ loans:'M3 7h18v14H3z M3 11h18 M7 15h4',
+ goals:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18 M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10 M12 11h.01',
+ investments:'M3 19 9 13l4 4 8-10 M15 7h6v6',
+ simulator:'M4 4v16 M12 4v16 M20 4v16 M2 16h4 M10 9h4 M18 13h4',
+ assistant:'M12 2l2.6 7.4L22 12l-7.4 2.6L12 22 9.4 14.6 2 12l7.4-2.6L12 2z',
+ insights:'M12 3 4 7v10l8 4 8-4V7L12 3z M12 12l8-5 M12 12v9 M4 7l8 5',
+ family:'M8 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M2 20v-2a6 6 0 0 1 12 0v2 M16 5a3 3 0 0 1 0 6 M17 15a5 5 0 0 1 5 5',
+ reports:'M5 3h10l4 4v14H5z M14 3v5h5 M8 12h8 M8 16h8',
+ settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M19 5l-3 3 M8 16l-3 3',
+ moon:'M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11',
+ sun:'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10 M12 1v3 M12 20v3 M1 12h3 M20 12h3 M4 4l2 2 M18 18l2 2 M20 4l-2 2 M6 18l-2 2',
+ bell:'M6 9a6 6 0 0 1 12 0v6l2 3H4l2-3V9 M10 21h4',
+ search:'M10 3a7 7 0 1 0 0 14 7 7 0 0 0 0-14 M15 15l6 6',
+ logout:'M10 3H4v18h6 M10 12h11 M17 8l4 4-4 4',
+ more:'M5 12h.1 M12 12h.1 M19 12h.1'
+};
+function NavIcon({name}:{name:string}){return <span className="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={iconPaths[name]||iconPaths.overview}/></svg></span>}
 export type Workspace={account:Account;family:Family;scope:Scope;month:string;period:number;dashboard:Awaited<ReturnType<typeof dashboard>>;refresh:()=>void};
 export const useWorkspace=()=>useOutletContext<Workspace>();
-export function Layout(){const {t,i18n}=useTranslation(),qc=useQueryClient(),location=useLocation(),navigate=useNavigate(),[search,setSearch]=useSearchParams();const scope:Scope=search.get('scope')==='family'?'family':'personal',month=search.get('month')||new Date().toISOString().slice(0,7),period=Number(search.get('period')||6);
- const user=useQuery({queryKey:['account'],queryFn:()=>api<Account>('/api/me')});const fam=useQuery({queryKey:['family'],queryFn:()=>api<Family>('/api/family')});
+export function Layout(){
+ const {t,i18n}=useTranslation(),qc=useQueryClient(),location=useLocation(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
+ const scope:Scope=search.get('scope')==='family'?'family':'personal',month=search.get('month')||new Date().toISOString().slice(0,7),period=Number(search.get('period')||6);
+ const user=useQuery({queryKey:['account'],queryFn:()=>api<Account>('/api/me')});
+ const fam=useQuery({queryKey:['family'],queryFn:()=>api<Family>('/api/family')});
  const dash=useQuery({queryKey:['dashboard',scope,month,period],queryFn:()=>dashboard(scope,month,period),enabled:!!user.data&&!!fam.data&&(scope==='personal'||!!fam.data.accepted)});
  const notices=useQuery({queryKey:['notifications'],queryFn:()=>api<Notice[]>('/api/v1/notifications')});
- const [dark,setDark]=useState(localStorage.getItem('ww-theme')?localStorage.getItem('ww-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches),[bell,setBell]=useState(false),[palette,setPalette]=useState(false),[query,setQuery]=useState(''),[offline,setOffline]=useState(!navigator.onLine),[warning,setWarning]=useState(false);
+ const [dark,setDark]=useState(localStorage.getItem('ww-theme')?localStorage.getItem('ww-theme')==='dark':matchMedia('(prefers-color-scheme: dark)').matches),[bell,setBell]=useState(false),[palette,setPalette]=useState(false),[query,setQuery]=useState(''),[offline,setOffline]=useState(!navigator.onLine),[warning,setWarning]=useState(false),[avatarOpen,setAvatarOpen]=useState(false);
+ const avatarRef=useRef<HTMLDivElement>(null),avatarButton=useRef<HTMLButtonElement>(null);
  const toast=useToast();function switchParam(k:string,v:string){const n=new URLSearchParams(search);n.set(k,v);setSearch(n)}
  function refresh(){void qc.invalidateQueries()}
  useEffect(()=>{document.documentElement.dataset.theme=dark?'dark':'light';localStorage.setItem('ww-theme',dark?'dark':'light')},[dark]);
  useEffect(()=>{if(user.data){void i18n.changeLanguage(user.data.language);localStorage.setItem('lang',user.data.language)}},[user.data?.language,i18n]);
  useEffect(()=>{if(fam.data&&scope==='family'&&!fam.data.accepted){const next=new URLSearchParams(search);next.set('scope','personal');setSearch(next)}},[fam.data,scope,search,setSearch]);
- useEffect(()=>{const fn=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(true)}};document.addEventListener('keydown',fn);const online=()=>{setOffline(false);refresh()},off=()=>setOffline(true);window.addEventListener('online',online);window.addEventListener('offline',off);const tick=setInterval(()=>setWarning(sessionState().expiry-Date.now()<60000),5000);return()=>{document.removeEventListener('keydown',fn);window.removeEventListener('online',online);window.removeEventListener('offline',off);clearInterval(tick)}},[]);
+ useEffect(()=>{const fn=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setPalette(true)}if(e.key==='Escape'){setAvatarOpen(false)}};document.addEventListener('keydown',fn);const online=()=>{setOffline(false);refresh()},off=()=>setOffline(true);window.addEventListener('online',online);window.addEventListener('offline',off);const tick=setInterval(()=>setWarning(sessionState().expiry-Date.now()<60000),5000);return()=>{document.removeEventListener('keydown',fn);window.removeEventListener('online',online);window.removeEventListener('offline',off);clearInterval(tick)}},[]);
+ useEffect(()=>{if(!avatarOpen)return;const close=(e:PointerEvent)=>{if(!avatarRef.current?.contains(e.target as Node))setAvatarOpen(false)};const key=(e:KeyboardEvent)=>{if(e.key==='Escape'){setAvatarOpen(false);avatarButton.current?.focus()}};document.addEventListener('pointerdown',close);document.addEventListener('keydown',key);return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',key)}},[avatarOpen]);
  const suffix=useMemo(()=>'?'+new URLSearchParams({scope,month,period:String(period)}).toString(),[scope,month,period]);
- async function prefs(language:string,currency:string){try{await api('/api/me/preferences','PUT',{language,currency});refresh()}catch(e){toast(String(e))}}
+ async function prefs(language:string,currency:string){try{await api('/api/me/preferences','PUT',{language,currency});refresh()}catch(e){toast(String(e),'info')}}
  if(user.isLoading||fam.isLoading||(!dash.data&&dash.isLoading))return <Loading/>;
  if(!user.data||!fam.data||!dash.data)return <ErrorText error={user.error||fam.error||dash.error}/>;
- return <div className="shell"><a className="skip" href="#main">Skip to content</a><aside><div className="brand"><span className="brand-icon">W</span>WealthWise <b>AI</b></div><nav aria-label="Main navigation">{links.map(([p,l,icon])=><NavLink key={p} to={'/'+p+suffix} className={({isActive})=>isActive?'active':''}><span aria-hidden>{icon}</span>{t(l)}</NavLink>)}</nav><button className="secondary" onClick={()=>void logout()}>{t('Sign out')}</button></aside><div className="workspace"><header className="topbar"><select aria-label="Workspace" value={scope} onChange={e=>switchParam('scope',e.target.value)}><option value="personal">{t('Personal')}</option>{fam.data.accepted&&<option value="family">{fam.data.label||t('Family')}</option>}</select><div className="actions"><input type="month" aria-label="Month" value={month} onChange={e=>switchParam('month',e.target.value)}/><select aria-label="Language" value={user.data.language} onChange={e=>void prefs(e.target.value,user.data!.currency)}>{locales.map((l,i)=><option key={l} value={l}>{languageNames[i]}</option>)}</select><select aria-label="Currency" value={user.data.currency} onChange={e=>void prefs(user.data!.language,e.target.value)}>{['INR','USD','EUR','GBP','JPY','AED','CAD','AUD'].map(x=><option key={x}>{x}</option>)}</select><button className="icon" aria-label="Toggle dark mode" onClick={()=>setDark(!dark)}>{dark?'☀':'☾'}</button><button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}>♧{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button><button className="avatar" aria-label={user.data.email.slice(0,2).toUpperCase()+" Account settings"} onClick={()=>navigate('/settings'+suffix)}>{user.data.email.slice(0,2).toUpperCase()}</button></div></header>{offline&&<div role="status" className="notice">Offline – saved view only; drafts and transactions are queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}<main id="main" tabIndex={-1}><div className="page-title"><h1>{t(links.find(x=>location.pathname.endsWith('/'+x[0]))?.[1]||'Overview')}</h1><p>{scope==='family'?fam.data.label:user.data.email} · {month}</p></div><Outlet context={{account:user.data,family:fam.data,scope,month,period,dashboard:dash.data,refresh} satisfies Workspace}/></main><nav className="mobile-tabs" aria-label="Mobile navigation">{links.filter(x=>['overview','transactions','goals','assistant','settings'].includes(x[0])).map(([p,l,i])=><NavLink key={p} to={'/'+p+suffix}><span>{i}</span>{t(l)}</NavLink>)}</nav></div>{bell&&<Dialog title="Notifications" onClose={()=>setBell(false)}>{(notices.data||[]).map(n=><article key={n.id} className="notice"><strong>{n.subject}</strong><p>{n.body}</p>{!n.read_at&&<button onClick={async()=>{await api('/api/v1/notifications/'+n.id+'/read','PATCH');refresh()}}>Mark read</button>}</article>)}{!notices.data?.length&&<p>No notifications</p>}</Dialog>}{palette&&<Dialog title="Command palette" onClose={()=>setPalette(false)}><input aria-label="Search commands" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/>{links.filter(x=>x[1].toLowerCase().includes(query.toLowerCase())).map(([p,l])=><button key={p} className="row-btn" onClick={()=>{navigate('/'+p+suffix);setPalette(false)}}>{t(l)}</button>)}</Dialog>}</div>}
-
-
-
+ const pageName=t(links.find(x=>location.pathname.endsWith('/'+x[0]))?.[1]||'Overview'),initials=user.data.email.slice(0,2).toUpperCase();
+ const jump=(p:string)=>{navigate('/'+p+suffix);setAvatarOpen(false)};
+ return <div className="shell"><a className="skip" href="#main">Skip to content</a>
+ <aside><div className="brand"><BrandMark/><span className="brand-name">WealthWise AI<small>PERSONAL INTELLIGENCE</small></span></div>
+ <div className="nav-caption">WORKSPACE</div><nav aria-label="Main navigation">{links.map(([p,l])=><NavLink key={p} to={'/'+p+suffix} className={({isActive})=>isActive?'active':''}><NavIcon name={p}/>{t(l)}</NavLink>)}</nav>
+ <div className="side-foot"><button className="secondary" onClick={()=>void logout()}><NavIcon name="logout"/>{t('Sign out')}</button><small>Private local workspace</small></div></aside>
+ <div className="workspace"><header className="topbar">
+ <div className="workspace-switch"><span className="workspace-label">WORKSPACE</span><select aria-label="Workspace" value={scope} onChange={e=>switchParam('scope',e.target.value)}><option value="personal">{t('Personal')}</option>{fam.data.accepted&&<option value="family">{fam.data.label||t('Family')}</option>}</select></div>
+ <div className="actions"><button className="icon" aria-label="Search commands" onClick={()=>setPalette(true)}><NavIcon name="search"/></button><input type="month" aria-label="Month" value={month} onChange={e=>switchParam('month',e.target.value)}/><select aria-label="Language" value={user.data.language} onChange={e=>void prefs(e.target.value,user.data!.currency)}>{locales.map((l,i)=><option key={l} value={l}>{languageNames[i]}</option>)}</select><select aria-label="Currency" value={user.data.currency} onChange={e=>void prefs(user.data!.language,e.target.value)}>{['INR','USD','EUR','GBP','JPY','AED','CAD','AUD'].map(x=><option key={x}>{x}</option>)}</select>
+ <button className="icon theme-toggle" aria-label="Toggle dark mode" aria-pressed={dark} onClick={e=>wipeTheme(!dark,setDark,e.currentTarget)}><NavIcon name={dark?'sun':'moon'}/></button>
+ <button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}><NavIcon name="bell"/>{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button>
+ <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} onClick={()=>setAvatarOpen(v=>!v)}>{initials}</button>{avatarOpen&&<div className="avatar-fan"><small>{user.data.email}</small><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{setAvatarOpen(false);void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
+ {offline&&<div role="status" className="notice">Offline - current session view only; new transactions may be queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}
+ <main id="main" tabIndex={-1}><div className="page-title"><div><span className="eyebrow">WEALTH INTELLIGENCE / {scope.toUpperCase()}</span><h1><DecodeText text={pageName}/></h1><p>{scope==='family'?fam.data.label:'Your personal finance workspace'}</p></div><div className="date-badge"><span className="live-dot"/>Local session</div></div>
+ <RouteReveal key={location.pathname}><Outlet context={{account:user.data,family:fam.data,scope,month,period,dashboard:dash.data,refresh} satisfies Workspace}/></RouteReveal></main>
+ <nav className="mobile-tabs" aria-label="Mobile navigation">{links.filter(x=>['overview','transactions','goals','assistant'].includes(x[0])).map(([p,l])=><NavLink key={p} to={'/'+p+suffix}><NavIcon name={p}/>{t(l)}</NavLink>)}<button aria-label="More navigation" onClick={()=>setPalette(true)}><NavIcon name="more"/>More</button></nav></div>
+ {bell&&<Dialog title="Notifications" onClose={()=>setBell(false)}>{(notices.data||[]).map(n=><article key={n.id} className="notice"><strong>{n.subject}</strong><p>{n.body}</p>{!n.read_at&&<button onClick={async()=>{await api('/api/v1/notifications/'+n.id+'/read','PATCH');refresh();toast('Notification marked as read')}}>Mark read</button>}</article>)}{!notices.data?.length&&<p>No notifications</p>}</Dialog>}
+ {palette&&<Dialog title="Command palette" onClose={()=>setPalette(false)}><input aria-label="Search commands" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/>{links.filter(x=>x[1].toLowerCase().includes(query.toLowerCase())).map(([p,l])=><button key={p} className="row-btn" onClick={()=>{jump(p);setPalette(false)}}>{t(l)}</button>)}<button className="row-btn" onClick={()=>{setPalette(false);void logout()}}>Sign out account</button></Dialog>}</div>
+}
 
