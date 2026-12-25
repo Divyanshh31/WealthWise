@@ -68,7 +68,7 @@ public class WealthWise {
         return http.csrf(c->c.disable())
             .headers(h->{
                 h.contentSecurityPolicy(c->c.policyDirectives("default-src 'self'; script-src 'self'; "
-                    +"script-src-attr 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
+                    +"script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; "
                     +"connect-src 'self'; font-src 'self'; worker-src 'self'; object-src 'none'; "
                     +"base-uri 'none'; frame-ancestors 'none'; form-action 'self'"));
                 h.addHeaderWriter(new StaticHeadersWriter("Referrer-Policy","no-referrer"));
@@ -78,7 +78,7 @@ public class WealthWise {
             })
             .sessionManagement(s->s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(a->{ if(env.matchesProfiles("dev & !prod"))a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**","/v3/api-docs").permitAll(); else a.requestMatchers("/swagger-ui/**","/swagger-ui.html","/v3/api-docs/**","/v3/api-docs").denyAll(); a
-                .requestMatchers("/visual/**","/app.js","/app.css","/lang.js","/manifest.webmanifest","/sw.js","/icon*.png","/icon.svg").permitAll()
+                .requestMatchers("/assets/**","/workbox-*.js","/overview","/transactions","/budgets","/loans","/goals","/investments","/simulator","/assistant","/insights","/family","/reports","/settings","/visual/**","/app.js","/app.css","/lang.js","/manifest.webmanifest","/sw.js","/icon*.png","/icon.svg").permitAll()
                 .requestMatchers("/","/index.html","/health","/actuator/health","/error","/api/auth/register","/api/auth/login",
                     "/api/v1/notifications/unsubscribe","/api/auth/refresh","/api/auth/forgot-password","/api/auth/reset-password").permitAll()
                 .anyRequest().authenticated();})
@@ -87,3 +87,4 @@ public class WealthWise {
             .build();
     }
 }
+

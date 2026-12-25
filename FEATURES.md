@@ -1,3 +1,7 @@
+# Phase 5 local deployment
+
+React 18 frontend is served at http://127.0.0.1:8080/. See [PHASE-5.md](PHASE-5.md) for verified scope, local startup, and remaining limitations. Existing PostgreSQL data is preserved. This is a synthetic-data demonstration, not a public production release. The legacy documentation below describes prior Phase 4 capabilities; its old browser selectors are not Phase 5 acceptance tests.
+
 # WealthWise AI · Local feature guide
 
 [Launch the app](http://127.0.0.1:8080/) after starting the local stack. All data in these examples is fictional. This development build is for demonstrations with test records. It is not ready for real banking information, identity documents or lending decisions.
@@ -63,4 +67,5 @@ Scoped PostgreSQL ranked retrieval, paragraph/sentence chunks with offsets, loca
 ## Phase 4 reports, delivery and jobs
 
 Account-language PDF with embedded Noto fonts, wrapped tables/charts, ₹ and Hindi extraction verified, scoped saved scenario storage, individual opt-ins/timezone/send time, user-specific verified-recipient local notifications, idempotency and retries, and server-side synthetic feed are implemented and tested. In-app read state and one-time unsubscribe confirmation are provided. Advisory transaction locks cover every scheduled job. The existing UI is still the static frontend; optional Mailpit and other deployment providers are not verified locally. See [Phase 4](PHASE-4.md).
+
 

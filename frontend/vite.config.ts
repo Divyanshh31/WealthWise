@@ -1,0 +1,4 @@
+import {defineConfig} from 'vitest/config';import react from '@vitejs/plugin-react';import {VitePWA} from 'vite-plugin-pwa';
+export default defineConfig({plugins:[react(),VitePWA({registerType:'autoUpdate',workbox:{navigateFallback:'/index.html',globPatterns:['**/*.{js,css,html,png,webp,svg,woff2}'],runtimeCaching:[{urlPattern:({url})=>url.pathname==='/api/v1/dashboard',handler:'NetworkOnly'}]},manifest:{name:'WealthWise AI',short_name:'WealthWise',theme_color:'#3657ed',background_color:'#f5f7fb',display:'standalone',icons:[{src:'/icon.png',sizes:'192x192',type:'image/png',purpose:'any maskable'}]}})],server:{port:5173,proxy:{'/api':'http://127.0.0.1:8080'}},build:{outDir:'../backend/target/generated-frontend/static',emptyOutDir:true,rollupOptions:{output:{manualChunks:{vendor:['react','react-dom','react-router-dom','@tanstack/react-query']}}}},test:{environment:'jsdom',include:['tests/**/*.test.tsx']}})
+
+

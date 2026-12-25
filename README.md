@@ -1,3 +1,7 @@
+# Phase 5 local deployment
+
+React 18 frontend is served at http://127.0.0.1:8080/. See [PHASE-5.md](PHASE-5.md) for verified scope, local startup, and remaining limitations. Existing PostgreSQL data is preserved. This is a synthetic-data demonstration, not a public production release. The legacy documentation below describes prior Phase 4 capabilities; its old browser selectors are not Phase 5 acceptance tests.
+
 # WealthWise AI · Local Java workspace
 
 Open [WealthWise](http://127.0.0.1:8080/) and click **Explore with sample data** to try the website, Java API, local AI and PostgreSQL together. This creates a disposable login with synthetic records. Demo accounts are scheduled for deletion 24 hours after creation. Use **Create account** with a fictional email and a unique test password to revisit your own workspace. Use fictional data only.
@@ -73,4 +77,5 @@ Flyway V7 is applied. The assistant ranks scoped document excerpts using Postgre
 ## Phase 4 checkpoint
 
 Flyway V8 is applied. Local reports embed licensed Noto fonts and include scoped server calculations, current conversion provenance, category bars, debts, goals and saved scenarios. The app has verified-account notification preferences, a retryable local synthetic outbox, in-app inbox, and a background synthetic bank provider independent of the browser. Job locks use PostgreSQL transaction-scoped advisory locks. See [PHASE-4.md](PHASE-4.md) for contracts, licensing, checks and limitations. Optional Mailpit is localhost only. No real providers.
+
 

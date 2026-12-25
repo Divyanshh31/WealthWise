@@ -1,0 +1,49 @@
+{
+  "name": "wealthwise-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "generate": "node scripts/normalize-contract.mjs && openapi-typescript openapi.normalized.json -o src/api/schema.ts",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "e2e": "playwright test",
+    "i18n": "node scripts/check-locales.mjs"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.29",
+    "@tanstack/react-query": "^5.66.0",
+    "i18next": "27.2.16",
+    "i18next-icu": "2.7.1",
+    "openapi-fetch": "^0.13.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-hook-form": "^7.54.2",
+    "react-i18next": "18.0.4",
+    "react-router-dom": "7.18.8",
+    "recharts": "^2.15.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.2",
+    "@playwright/test": "^1.51.1",
+    "@testing-library/jest-dom": "^6.6.3",
+    "@testing-library/react": "^16.2.0",
+    "@types/react": "^18.3.18",
+    "@types/react-dom": "^18.3.5",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "^9.20.1",
+    "jsdom": "^26.0.0",
+    "lighthouse": "^12.3.0",
+    "openapi-typescript": "^7.6.1",
+    "prettier": "^3.5.0",
+    "typescript": "~5.7.3",
+    "typescript-eslint": "^8.24.0",
+    "vite": "^6.1.0",
+    "vite-plugin-pwa": "^0.21.1",
+    "vitest": "^3.0.5"
+  }
+}
