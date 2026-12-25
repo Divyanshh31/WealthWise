@@ -24,7 +24,7 @@ test.describe('cinematic motion',()=>{
   await page.getByRole('button',{name:'Toggle dark mode'}).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme',theme==='dark'?'light':'dark');
   await page.waitForTimeout(750);
-  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Transactions'}).click();
+  await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Transactions'}).click();
   await page.getByRole('button',{name:'Add transaction'}).click();
   await page.getByLabel('Description').fill('Motion synthetic test');await page.getByLabel('Amount',{exact:true}).fill('84');
   await page.getByRole('dialog').getByRole('combobox',{name:'Category',exact:true}).selectOption('Food');
@@ -43,4 +43,5 @@ test.describe('cinematic motion',()=>{
   expect(errors).toEqual([]);
  });
 });
+
 

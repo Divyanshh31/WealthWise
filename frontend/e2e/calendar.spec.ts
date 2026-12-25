@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-test('themed month picker selects years and months; scroll-free sidebar remains navigable',async({page})=>{
+test('themed month picker selects years and months; scroll-free top drawer remains navigable',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Explore with sample data'}).click();await expect(page.locator('.hero')).toBeVisible({timeout:30000});
  const trigger=page.getByRole('button',{name:/^Month:/});await trigger.click();
  const picker=page.getByRole('dialog',{name:'Choose month'});await expect(picker).toBeVisible();
@@ -13,5 +13,6 @@ test('themed month picker selects years and months; scroll-free sidebar remains 
  await page.getByRole('button',{name:'Toggle dark mode'}).click();await trigger.click();await expect(picker).toBeVisible();
  const colors=await picker.evaluate(e=>({surface:getComputedStyle(e).backgroundColor,theme:document.documentElement.dataset.theme}));expect(colors.theme).toBe('dark');expect(colors.surface).toBe('rgb(32, 54, 50)');
  await page.keyboard.press('Escape');
- await page.setViewportSize({width:1100,height:510});const nav=page.getByRole('navigation',{name:'Main navigation'});expect(await nav.evaluate(e=>getComputedStyle(e).scrollbarWidth)).toBe('none');await nav.getByRole('link',{name:'Settings'}).focus();await expect(nav.getByRole('link',{name:'Settings'})).toBeInViewport();expect(await nav.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);await nav.getByRole('link',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true}).first()).toBeVisible();
+ await page.setViewportSize({width:1100,height:400});await page.getByRole('button',{name:'Open navigation menu'}).click();const nav=page.getByRole('navigation',{name:'Main navigation'});const body=page.locator('.drawer-body');expect(await body.evaluate(e=>getComputedStyle(e).scrollbarWidth)).toBe('none');await nav.getByRole('link',{name:'Settings'}).focus();await expect(nav.getByRole('link',{name:'Settings'})).toBeInViewport();expect(await body.evaluate(e=>e.scrollTop)).toBeGreaterThan(0);await nav.getByRole('link',{name:'Settings'}).click();await expect(page.getByRole('heading',{name:'Settings',exact:true}).first()).toBeVisible();
 });
+

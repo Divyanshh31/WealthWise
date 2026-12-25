@@ -6,7 +6,7 @@ test('synthetic demo, create/edit transaction, refresh, logout',async({page})=>{
  await page.getByRole('button',{name:'Explore with sample data'}).click();
  await expect(page.getByRole('heading',{name:'Overview'})).toBeVisible({timeout:30000});
  await expect(page.locator('.hero')).toBeVisible();
- await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Transactions'}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Transactions'}).click();
  await page.getByRole('button',{name:'Add transaction'}).click();
  await page.getByLabel('Description').fill('Synthetic React test');
  await page.getByLabel('Amount',{exact:true}).fill('123');
@@ -22,7 +22,7 @@ test('synthetic demo, create/edit transaction, refresh, logout',async({page})=>{
  await expect(page.getByRole('row').filter({hasText:'Synthetic React edited'})).toBeVisible({timeout:15000});
  const axe=await new AxeBuilder({page}).analyze();
  console.log('Axe violation IDs:',axe.violations.map(v=>v.id+': '+v.nodes.map(n=>n.target.join(' ')).join(',')).join('; ')||'none');
- await page.getByRole('button',{name:'Sign out'}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await page.getByRole('button',{name:'Sign out',exact:true}).click();
  await expect(page.getByRole('heading',{name:'Welcome back'})).toBeVisible();
  expect(errors).toEqual([]);
 });
@@ -32,7 +32,7 @@ test('statement wizard and assistant server calculation; language preference',as
  await page.goto('/');await page.getByRole('button',{name:'Explore with sample data'}).click();
  await expect(page.locator('.hero')).toBeVisible({timeout:30000});
  const nav=page.getByRole('navigation',{name:'Main navigation'});
- await nav.getByRole('link',{name:'Transactions'}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await nav.getByRole('link',{name:'Transactions'}).click();
  await page.getByRole('button',{name:'Import CSV / PDF'}).click();
  const dialog=page.getByRole('dialog');
  const day=new Date().toISOString().slice(0,10);
@@ -43,7 +43,7 @@ test('statement wizard and assistant server calculation; language preference',as
  await dialog.getByRole('button',{name:'Next'}).click();
  await dialog.getByRole('button',{name:'Confirm import'}).click();
  await expect(page.getByRole('row').filter({hasText:'Synthetic bus'})).toBeVisible();
- await nav.getByRole('link',{name:'AI assistant'}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await nav.getByRole('link',{name:'AI assistant'}).click();
  await page.getByRole('button',{name:'Income',exact:true}).click();
  await expect(page.getByText('Source: calculation',{exact:false})).toBeVisible({timeout:15000});
  await page.getByRole('combobox',{name:'Language',exact:true}).selectOption('hi-IN');
@@ -55,12 +55,12 @@ test('statement wizard and assistant server calculation; language preference',as
 test('move an owned transaction into and out of a synthetic family',async({page})=>{
  await page.goto('/');await page.getByRole('button',{name:'Explore with sample data'}).click();await expect(page.locator('.hero')).toBeVisible({timeout:30000});
  const nav=page.getByRole('navigation',{name:'Main navigation'});
- await nav.getByRole('link',{name:'Family',exact:true}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await nav.getByRole('link',{name:'Family',exact:true}).click();
  await page.getByRole('button',{name:'Create family'}).click();
  await page.getByRole('dialog').getByRole('textbox',{name:'Name'}).fill('Synthetic family');
  await page.getByRole('dialog').getByRole('button',{name:'Save'}).click();
  await expect(page.getByRole('heading',{name:'Synthetic family'})).toBeVisible();
- await nav.getByRole('link',{name:'Transactions'}).click();
+ await page.getByRole('button',{name:'Open navigation menu'}).click();await nav.getByRole('link',{name:'Transactions'}).click();
  const row=page.getByRole('row').filter({hasText:'Groceries'});
  await row.getByRole('button',{name:'Edit'}).click();
  await page.getByRole('dialog').getByRole('button',{name:'Share',exact:true}).click();
@@ -71,3 +71,4 @@ test('move an owned transaction into and out of a synthetic family',async({page}
  await page.getByRole('dialog').getByRole('button',{name:'Make private',exact:true}).click();
  await expect(row).toHaveCount(0);
 });
+
