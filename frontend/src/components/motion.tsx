@@ -17,11 +17,11 @@ export function BootCurtain(){
   const el=document.getElementById('ww-boot');if(!el){busy(false);return}
   let timer=0,finish=0,first=0,second=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const reveal=()=>{el.classList.add('is-opening');finish=window.setTimeout(()=>{el.remove();busy(false)},reduce?310:700)};
-  const started=performance.now();let previous=0,stable=0;
+  const started=performance.now();let previous=0,stable=0,readySince=0;
   const waitForPaint=(now:number)=>{
-   const hasPage=!!document.querySelector('main#main');
+   const hasPage=!!document.querySelector('main#main')&&(!document.fonts||document.fonts.status==='loaded');if(hasPage&&!readySince)readySince=now;if(!hasPage)readySince=0;
    const gap=previous?now-previous:99;previous=now;stable=gap<=20?stable+1:0;
-   if((hasPage&&stable>=3)||now-started>1800){reveal();return}
+   if((hasPage&&stable>=6&&now-readySince>=250)||now-started>4500){reveal();return}
    second=requestAnimationFrame(waitForPaint)
   };
   first=requestAnimationFrame(()=>{timer=window.setTimeout(()=>{second=requestAnimationFrame(waitForPaint)},Math.max(350,650-performance.now()))});
@@ -62,6 +62,7 @@ export function wipeTheme(next:boolean,update:(value:boolean)=>void,_origin:HTML
 }
 export function CheckDraw(){return <svg className="check-draw" viewBox="0 0 28 28" fill="none" aria-hidden="true"><circle cx="14" cy="14" r="12" stroke="currentColor" strokeWidth="1.8"/><path d="m8 14 4 4 8-9" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" pathLength="1"/></svg>}
 export function RouteReveal({children}:{children:ReactNode}){return <div className="route-reveal">{children}</div>}
+
 
 
 

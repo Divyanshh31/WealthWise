@@ -31,8 +31,18 @@ function App(){
  if(location.pathname==='/'&&authView)return <Navigate to="/overview" replace/>;
  return <Routes><Route element={<Layout/>}><Route index element={<Navigate to="/overview" replace/>}/><Route path="overview" element={<DashboardPage/>}/><Route path="transactions" element={<TransactionsPage/>}/><Route path="budgets" element={<RecordsPage kind="budgets"/>}/><Route path="loans" element={<RecordsPage kind="loans"/>}/><Route path="goals" element={<RecordsPage kind="goals"/>}/><Route path="investments" element={<RecordsPage kind="trades"/>}/><Route path="simulator" element={<SimulatorPage/>}/><Route path="assistant" element={<AssistantPage/>}/><Route path="insights" element={<InsightsPage/>}/><Route path="family" element={<FamilyPage/>}/><Route path="reports" element={<ReportsPage/>}/><Route path="settings" element={<SettingsPage/>}/><Route path="*" element={<Navigate to="/overview" replace/>}/></Route></Routes>
 }
-if(import.meta.env.PROD)registerSW({immediate:true,onRegisteredSW:(_url,registration)=>{if(registration){void registration.update().catch(()=>{});window.addEventListener('focus',()=>{void registration.update().catch(()=>{})})}}});
+if(import.meta.env.PROD){
+ // Install/update the service worker only after the first-paint curtain has
+ // completed. Asset precache and navigation cache work must not compete with a sweep.
+ let installed=false;
+ const install=()=>{if(installed)return;if(document.documentElement.classList.contains('ww-motion-busy')){document.addEventListener('ww:motion-idle',schedule,{once:true});return}
+  installed=true;registerSW({immediate:true,onRegisteredSW:(_url,registration)=>{if(registration)window.addEventListener('focus',()=>{if(!document.documentElement.classList.contains('ww-motion-busy'))void registration.update().catch(()=>{})})}});
+ };
+ function schedule(){window.setTimeout(()=>{if('requestIdleCallback' in window)window.requestIdleCallback(install,{timeout:1600});else install()},700)}
+ document.addEventListener('ww:motion-idle',schedule,{once:true});
+}
 createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={qc}><BrowserRouter><ToastProvider><CurlField/><BootCurtain/><Suspense fallback={<Loading/>}><App/></Suspense></ToastProvider></BrowserRouter></QueryClientProvider></React.StrictMode>)
+
 
 
 

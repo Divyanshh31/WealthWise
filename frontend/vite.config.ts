@@ -8,7 +8,7 @@ export default defineConfig({
    // Always ask the running server for the newest HTML; only static shell HTML is cached.
    // Protected financial responses remain network-only.
    navigateFallback:null,
-   globPatterns:['**/*.{js,css,png,webp,svg,woff2}'],
+   globPatterns:['**/*.{js,css,png,webp,svg,woff2}'],globIgnores:['**/visual/three.module.min.js','**/visual/ribbon.js','**/visual/ribbon.png'],
    runtimeCaching:[
     {urlPattern:({request,url,sameOrigin})=>sameOrigin&&request.mode==='navigate'&&['/','/index.html','/overview','/transactions','/budgets','/loans','/goals','/investments','/simulator','/assistant','/insights','/family','/reports','/settings'].includes(url.pathname),handler:'NetworkFirst',options:{cacheName:'ww-shell-fresh-v3',networkTimeoutSeconds:3,cacheableResponse:{statuses:[200]},expiration:{maxEntries:16,maxAgeSeconds:86400}}},
     {urlPattern:({url})=>url.pathname==='/api/v1/dashboard',handler:'NetworkOnly'}
@@ -20,3 +20,4 @@ export default defineConfig({
  build:{outDir:'../backend/target/generated-frontend/static',emptyOutDir:true,rollupOptions:{output:{manualChunks:{vendor:['react','react-dom','react-router-dom','@tanstack/react-query']}}}},
  test:{environment:'jsdom',include:['tests/**/*.test.tsx']}
 })
+
