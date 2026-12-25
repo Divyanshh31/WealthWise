@@ -1,25 +1,26 @@
 import {useState} from 'react';
 import {Link,useLocation,useNavigate} from 'react-router-dom';
 import {ProductTour} from '../components/ProductTour';
-import {BrandMark,InViewReveal,StaggerText,useParallax} from '../components/motion';
+import {BrandMark,InViewReveal,StaggerText} from '../components/motion';
 import {ThemeToggle} from '../components/ThemeToggle';
 import {createSampleWorkspace} from '../api/demo';
 import {ErrorText} from '../components/ui';
+import './landing-stage.css';
 
 const sections=[
- {heading:'Manage your everyday money',tag:'01 / MANAGE',sub:'See the whole picture, not just the balance.',features:[
+ {heading:'Spending and credit',tag:'01 / MANAGE',features:[
  {id:'overview',title:'Financial overview',desc:'See your balance, income, expenses, net worth, budget alerts, upcoming payments and savings progress in one dashboard.'},
  {id:'transactions',title:'Smart transactions',desc:'Add or edit entries, search and filter records, import CSV or PDF statements, review duplicates, and export your ledger.'},
  {id:'budgets',title:'Budget monitoring',desc:'Set spending limits by category and compare actual spending with your targets. See alerts as you approach your limits.'},
  {id:'loans',title:'Loans & credit',desc:'Track recorded loans, credit cards, monthly payments and due dates. Review how outstanding obligations affect cash flow.'}
  ]},
- {heading:'Plan for the things that matter',tag:'02 / PLAN',sub:'Turn financial goals into achievable plans.',features:[
+ {heading:'Savings and planning',tag:'02 / PLAN',features:[
  {id:'goals',title:'Savings goals',desc:'Set target amounts, record contributions and see projected progress toward milestones such as an emergency fund or a car.'},
  {id:'investments',title:'Investment tracking',desc:'Record trades, holdings and manual quotes to follow your portfolio and understand its contribution to net worth.'},
  {id:'simulator',title:'What-if simulator',desc:'Explore changes to income, expenses, borrowing and saving. Compare hypothetical cash-flow and repayment scenarios without changing your actual ledger.'},
  {id:'insights',title:'Financial insights',desc:'Explore forecasting and unusual-expense indicators based on recorded data. View the assumptions instead of relying on guesswork.'}
  ]},
- {heading:'Work smarter, together',tag:'03 / CONNECT',sub:'Use intelligence and collaboration with transparent controls.',features:[
+ {heading:'Family, reports and assistance',tag:'03 / CONNECT',features:[
  {id:'assistant',title:'AI finance assistant',desc:'Ask about your recorded finances, use server-side calculations, upload a fictional document and inspect retrieved evidence and citations.'},
  {id:'family',title:'Family workspace',desc:'Share selected records with family members while keeping personal finances separate. Control membership and roles.'},
  {id:'reports',title:'Reports & scenarios',desc:'Generate a PDF report and revisit saved simulations. Use the selected reporting period and workspace to organize your review.'},
@@ -41,39 +42,57 @@ const paths:Record<string,string>={
  settings:'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8 M12 2v4 M12 18v4 M2 12h4 M18 12h4 M5 5l3 3 M16 16l3 3 M19 5l-3 3 M8 16l-3 3'
 };
 function FeatureIcon({name}:{name:string}){return <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={paths[name]||paths.overview}/></svg>}
+const scenes=[
+ {title:'Monthly spending',amount:'₹34,515',detail:'Housing and groceries lead this month’s spending.',bars:[32,46,38,64,56,82]},
+ {title:'Emergency fund',amount:'₹72,000',detail:'Saved toward a ₹1,00,000 target.',bars:[14,24,39,49,63,72]},
+ {title:'Loan balance',amount:'₹2,40,000',detail:'The example balance falls with each repayment.',bars:[92,83,77,65,57,50]},
+];
 const preview=import.meta.env.MODE==='showcase';
 export function LandingPage({authenticated,onLogin,start}:{authenticated:boolean;onLogin:()=>void;start:string}){
  const resume=useLocation().state?.resume;
- const depth=useParallax<HTMLElement>();
+ const [scene,setScene]=useState(0);
  const [busy,setBusy]=useState(false),[error,setError]=useState<unknown>();const navigate=useNavigate();
  async function demo(){if(busy)return;setBusy(true);setError(undefined);try{await createSampleWorkspace();onLogin()}catch(e){setError(e)}finally{setBusy(false)}}
  function watch(){const video=document.querySelector<HTMLVideoElement>("#tour video");if(video){video.scrollIntoView({block:"center"});video.currentTime=0;void video.play().catch(()=>video.focus())}}
  const open=()=>authenticated?navigate(start):navigate('/?auth=signin');
- return <div className="landing-shell"><a className="skip" href="#main">Skip to content</a>
-  <header className="landing-header"><Link className="brand" to="/" aria-label="WealthWise AI home PERSONAL INTELLIGENCE"><BrandMark/><span className="brand-name">WealthWise AI<small>PERSONAL INTELLIGENCE</small></span></Link>
+ return <div className="landing-shell landing-redesign"><a className="skip" href="#main">Skip to content</a>
+  <header className="landing-header"><Link className="brand" to="/" aria-label="WealthWise AI home"><BrandMark/><span className="brand-name">WealthWise AI</span></Link>
    <nav aria-label="Introduction navigation"><a href="#features">Features</a><a href="#how-it-works">How it works</a></nav>
    <div className="landing-header-actions"><ThemeToggle/>{preview?<a className="landing-signin" href="#tour">Feature tour</a>:authenticated?<button className="primary landing-header-cta" onClick={open}>Open dashboard</button>:<Link className="landing-signin" to="/?auth=signin">Sign in</Link>}</div>
   </header>
   <main id="main" className="landing-main">
-   <section ref={depth} className="landing-hero" aria-label="Introducing WealthWiseAI">
-    <div className="landing-hero-copy"><div className="landing-badge"><span className="live-dot"/> PERSONAL FINANCE, MADE CLEAR</div><h1><StaggerText lines={ [['Make','money'],['make',<em>sense.</em>]] }/></h1><p>A single intelligent workspace for your spending, savings, investments and financial plans. Understand where your money goes and explore what comes next.</p>
+   <section className="landing-hero" aria-label="Introducing WealthWiseAI">
+    <div className="landing-hero-copy"><h1><StaggerText lines={ [['Track your'],[<em>finances.</em>]] }/></h1><p>Track spending, set a budget and test what happens if your income or expenses change. Use a personal or family workspace.</p>
      <div className="landing-cta-row">{preview?<><button className="primary landing-primary" onClick={watch}>Watch the tour <span aria-hidden="true">↗</span></button><a className="landing-secondary" href="#features">Explore features</a></>:authenticated?<button className="primary landing-primary" onClick={open}>Open your dashboard <span aria-hidden="true">↗</span></button>:<><button className="primary landing-primary" onClick={demo} disabled={busy}>{busy?'Preparing your demo…':'Explore with sample data'}{!busy&&<span aria-hidden="true">↗</span>}</button><Link className="landing-secondary" to="/?auth=signup">Create account</Link></>}</div>
      {authenticated&&resume&&<Link className="tour-resume" to={resume}>Continue where you left off →</Link>}
-     <ErrorText error={error}/><div className="landing-proof"><span>✓ Fictional-data demo</span><span>✓ Personal & family spaces</span><span>✓ Local-first workspace</span></div>
+     <ErrorText error={error}/>
     </div>
-    <div className="landing-visual tour-stage">
-     <div className="landing-visual-layer layer-coral"/><div className="landing-visual-layer layer-mint"/>
-     <ProductTour/>
-    </div>
+    <figure className="finance-stage">
+     <div className="finance-scene" key={scene}>
+      <span>Sample data</span>
+      <h2>{scenes[scene].title}</h2>
+      <strong>{scenes[scene].amount}</strong>
+      <div className="finance-bars" aria-hidden="true">
+       {scenes[scene].bars.map((height,index)=><i key={index} style={{height:height+'%',animationDelay:index*45+'ms'}}/>)}
+      </div>
+      <p>{scenes[scene].detail}</p>
+     </div>
+     <figcaption>
+      <button type="button" onClick={()=>setScene((scene+scenes.length-1)%scenes.length)} aria-label="Previous finance example">←</button>
+      <span aria-live="polite">{scenes[scene].title} · {scene+1} of {scenes.length}</span>
+      <button type="button" onClick={()=>setScene((scene+1)%scenes.length)} aria-label="Next finance example">→</button>
+     </figcaption>
+    </figure>
    </section>
-   <InViewReveal><div className="landing-stat-strip"><div><strong>12</strong><span>Connected finance tools</span></div><div><strong>6</strong><span>Supported interface languages</span></div><div><strong>2</strong><span>Personal & family scopes</span></div><div><strong>1</strong><span>Unified financial workspace</span></div></div></InViewReveal>
-   <section id="features" className="landing-features"><div className="landing-section-title"><span className="eyebrow">EXPLORE YOUR TOOLKIT</span><h2>Your financial life, thoughtfully connected.</h2><p>Discover what each section of WealthWise AI does and how it fits into your daily decisions.</p></div>
-    {sections.map((section,index)=><InViewReveal key={section.tag}><section className={'landing-feature-group group-'+index}><div className="landing-group-heading"><span className="eyebrow">{section.tag}</span><h3>{section.heading}</h3><p>{section.sub}</p></div><div className="landing-feature-grid">{section.features.map((f,i)=><InViewReveal key={f.id} index={i}><article className="landing-feature-card"><div className="landing-feature-icon"><FeatureIcon name={f.id}/></div><h4>{f.title}</h4><p>{f.desc}</p>{authenticated&&<Link className="landing-feature-link" to={'/'+f.id}>Open {f.title} <span aria-hidden="true">↗</span></Link>}</article></InViewReveal>)}</div></section></InViewReveal>)}
+   <section id="how-it-works" className="finance-walkthrough" aria-labelledby="walkthrough-heading">
+    <div><h2 id="walkthrough-heading">The 48-second tour</h2><p>Choose a chapter to see how each tool works. Select Enable sound to hear the soundtrack.</p></div>
+    <ProductTour/>
    </section>
-   {preview?<section id="how-it-works" className="landing-how"><div className="landing-section-title"><span className="eyebrow">HOW IT WORKS</span><h2>Explore the tour.</h2><p>Pick a chapter below the video to jump to a feature. Choose Enable sound to hear the soundtrack.</p></div></section>:<section id="how-it-works" className="landing-how"><div className="landing-section-title"><span className="eyebrow">SIMPLE BY DESIGN</span><h2>Start with a little clarity.</h2><p>Three simple steps to explore the workspace.</p></div><div className="landing-steps"><InViewReveal index={0}><article><span>01</span><h3>Explore or create an account</h3><p>Choose the disposable sample workspace, or create a private local test account.</p></article></InViewReveal><InViewReveal index={1}><article><span>02</span><h3>Organize your finances</h3><p>Import a fictional statement or add transactions, goals and budget limits.</p></article></InViewReveal><InViewReveal index={2}><article><span>03</span><h3>Understand and plan</h3><p>Review the dashboard, ask the AI assistant and test scenarios with the simulator.</p></article></InViewReveal></div></section>}
-   {preview?<InViewReveal><section className="landing-final"><div><h2>See WealthWise in action</h2><p>This preview uses fictional data. Accounts and live financial tools are unavailable here.</p></div><button className="primary landing-primary" onClick={watch}>Replay tour</button></section></InViewReveal>:<InViewReveal><section className="landing-final"><div><span className="eyebrow">YOUR FINANCIAL EDGE</span><h2>Ready to take a closer look?</h2><p>Explore the working demo with fictional data. This local development version is not a connected banking or public financial service.</p></div><button className="primary landing-primary" onClick={authenticated?open:demo} disabled={busy}>{authenticated?'Go to your dashboard':busy?'Preparing demo…':'Try the demo'} <span aria-hidden="true">↗</span></button></section></InViewReveal>}
+   <section id="features" className="landing-features"><div className="landing-section-title"><h2>Finance tools</h2></div>
+    {sections.map((section,index)=><InViewReveal key={section.tag}><section className={'landing-feature-group group-'+index}><div className="landing-group-heading"><h3>{section.heading}</h3></div><div className="landing-feature-grid">{section.features.map((f,i)=><InViewReveal key={f.id} index={i}><article className="landing-feature-card"><div className="landing-feature-icon"><FeatureIcon name={f.id}/></div><h4>{f.title}</h4><p>{f.desc}</p>{authenticated&&<Link className="landing-feature-link" to={'/'+f.id}>Open {f.title} <span aria-hidden="true">↗</span></Link>}</article></InViewReveal>)}</div></section></InViewReveal>)}
+   </section>
   </main>
-  <footer className="landing-footer"><Link className="brand" to="/"><BrandMark/><span>WealthWise AI</span></Link><p>Personal intelligence · {preview?"Feature preview":"Local demonstration"} · Fictional data only</p><a href="#main">Back to top ↑</a></footer>
+  <footer className="landing-footer"><Link className="brand" to="/"><BrandMark/><span>WealthWise AI</span></Link><p>{preview?"Public preview with sample data":"Local workspace" }</p><a href="#main">Back to top ↑</a></footer>
  </div>
 }
 

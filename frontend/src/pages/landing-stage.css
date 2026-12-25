@@ -1,0 +1,74 @@
+.landing-redesign .landing-hero {
+  min-height: min(780px, 85svh);
+  gap: clamp(24px, 6vw, 96px);
+}
+.landing-redesign .landing-hero h1 { font-size: clamp(3rem, 7vw, 8rem); }
+.finance-stage {
+  margin: 0;
+  border-radius: 24px;
+  overflow: hidden;
+  background: #162f32;
+  color: #eef7ef;
+  border: 1px solid #496665;
+}
+.finance-scene {
+  padding: clamp(22px, 4vw, 54px);
+  background: radial-gradient(ellipse at top right, #315d59, transparent 65%);
+  animation: finance-enter 340ms ease-out both;
+}
+.finance-scene span { color: #bde4d0; font-size: .85rem; }
+.finance-scene h2 { margin: 1rem 0 .3rem; font-size: clamp(1.3rem, 2vw, 2.2rem); }
+.finance-scene strong { font-size: clamp(2rem, 4.2vw, 4.6rem); line-height: 1.1; }
+.finance-bars {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  align-items: end;
+  gap: clamp(8px, 2vw, 20px);
+  height: clamp(100px, 13vw, 190px);
+  border-bottom: 1px solid #8bac9b;
+  margin-top: 20px;
+}
+.finance-bars i {
+  background: linear-gradient(#cdfd94, #6aa890);
+  border-radius: 8px 8px 0 0;
+  transform-origin: bottom;
+  animation: finance-bar 460ms cubic-bezier(.2,.75,.2,1) both;
+}
+.finance-scene p { margin: 1rem 0 0; min-height: 3em; color: #d0e7dc; }
+.finance-stage figcaption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+  padding: 12px 20px;
+  border-top: 1px solid #496665;
+}
+.finance-stage button {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 100%;
+  border: 1px solid #8bac9b;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.finance-stage button:hover { background: #cdfd94; color: #162f32; }
+.finance-walkthrough {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+  margin: 0 auto;
+  padding: clamp(24px, 5vw, 80px) 5%;
+}
+.finance-walkthrough h2 { font-size: clamp(1.9rem, 3.5vw, 3.8rem); line-height: 1.06; }
+.finance-walkthrough #tour { min-width: 0; }
+@keyframes finance-enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes finance-bar { from { transform: scaleY(.12); } }
+@media (max-width: 760px) {
+  .finance-walkthrough { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .finance-scene, .finance-bars i { animation: none; }
+}
