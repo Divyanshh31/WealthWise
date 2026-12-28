@@ -1,0 +1,54 @@
+/* Keep scroll effects small and leave every section readable before it enters. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    :root .landing-redesign .minimal-main > :is(.minimal-tour-band, .minimal-accordion),
+    .workspace #main :is(.card, .snapshot, .goal-tile) {
+      animation: demo-section-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 45%;
+    }
+
+    :root .landing-redesign .poster-backdrop img {
+      animation: demo-art-depth linear both;
+      animation-timeline: view();
+      animation-range: exit 0% exit 100%;
+    }
+
+    .homepage-reveal-footer .homepage-footer-inner {
+      animation: demo-section-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 65%;
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .poster-stage .poster-backdrop img {
+      rotate: var(--demo-turn, 0deg);
+      transition: rotate 260ms ease-out;
+    }
+
+    .poster-stage:not([data-demo-pointer]) .poster-backdrop img { rotate: 0deg; }
+    .pillar-item[data-demo-pointer] {
+      background-image: radial-gradient(
+        circle at var(--demo-x) var(--demo-y),
+        color-mix(in srgb, var(--home-accent) 12%, transparent),
+        transparent 72%
+      );
+    }
+  }
+
+  /* Focus and anchor targets should render at their final positions immediately. */
+  :root .landing-redesign .minimal-main > :is(.minimal-tour-band, .minimal-accordion):is(:focus-within, :target),
+  .workspace #main :is(.card, .snapshot, .goal-tile):focus-within,
+  .homepage-reveal-footer:focus-within .homepage-footer-inner { animation: none; }
+}
+
+@keyframes demo-section-in {
+  from { opacity: .88; translate: 0 10px; }
+  to { opacity: 1; translate: 0 0; }
+}
+
+@keyframes demo-art-depth {
+  from { translate: 0 0; }
+  to { translate: 0 32px; }
+}

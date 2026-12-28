@@ -5,6 +5,7 @@ import {BrowserRouter,Routes,Route,Navigate,useLocation,useNavigate} from 'react
 import {registerSW} from 'virtual:pwa-register';
 import {authentic,renew,sessionState,subscribe,clear} from './api/client';
 import {ToastProvider,Loading} from './components/ui';
+import {MotionDemo} from './components/MotionDemo';
 import {BootCurtain} from './components/motion';import {CurlField} from './components/CurlField';import './i18n';import './theme.css';import './motion.css';import './palette.css';import './landing.css';import './workspace.css';import './studio.css';import './editorial.css';
 // Only document entry goes through the homepage. Client-side routes stay navigable.
 const workspacePaths=new Set(['overview','transactions','budgets','loans','goals','investments','simulator','assistant','insights','family','reports','settings']);
@@ -51,7 +52,7 @@ if(import.meta.env.PROD){
  function schedule(){window.setTimeout(()=>{if('requestIdleCallback' in window)window.requestIdleCallback(install,{timeout:1600});else install()},700)}
  document.addEventListener('ww:motion-idle',schedule,{once:true});
 }
-createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={qc}><BrowserRouter><ToastProvider><CurlField/><BootCurtain/><Suspense fallback={<Loading/>}><App/></Suspense></ToastProvider></BrowserRouter></QueryClientProvider></React.StrictMode>)
+createRoot(document.getElementById('root')!).render(<React.StrictMode><QueryClientProvider client={qc}><BrowserRouter><ToastProvider><MotionDemo/><CurlField/><BootCurtain/><Suspense fallback={<Loading/>}><App/></Suspense></ToastProvider></BrowserRouter></QueryClientProvider></React.StrictMode>)
 
 
 
