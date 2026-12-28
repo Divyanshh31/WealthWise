@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/:page(overview|transactions|budgets|loans|goals|investments|simulator|assistant|insights|family|reports|settings)",
+      "destination": "/index.html"
+    }
+  ]
+}

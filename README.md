@@ -4,7 +4,7 @@
 
 WealthWise combines a React frontend with a Java backend and PostgreSQL for personal and family finance. The hosted preview shows the homepage and 50-second video tutorial. Run the full stack locally for accounts, dashboards and the assistant. Use fictional data only.
 
-To reproduce the static preview, run `npm ci` and `npm run build -- --mode showcase --outDir dist` inside `frontend`. Publish only `frontend/dist`.
+To reproduce the static preview, run `npm ci` and `npm run build -- --mode showcase --outDir dist` inside `frontend`. Copy `frontend/vercel.json` into `frontend/dist` before deploying the static build to Vercel. The routing rules let workspace links open and refresh directly.
 
 ## Phase 5 local deployment
 
