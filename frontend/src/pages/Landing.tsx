@@ -1,4 +1,4 @@
-import { type MouseEvent, useState } from 'react';
+import { type MouseEvent, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ProductTour } from '../components/ProductTour';
 import { BrandMark, StaggerText } from '../components/motion';
@@ -65,6 +65,8 @@ export function LandingPage({
 }) {
   const resume = useLocation().state?.resume as string | undefined;
   const [scene, setScene] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
   const navigate = useNavigate();
@@ -116,10 +118,37 @@ export function LandingPage({
           <BrandMark />
           <span className="brand-name">WealthWise AI</span>
         </Link>
-        <nav className="minimal-nav" aria-label="Primary navigation">
-          <a href="#how-it-works">Tour</a>
-          <a href="#roadmap">Launch</a>
-        </nav>
+        <div
+          className="homepage-menu"
+          data-open={menuOpen}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || !menuOpen) return;
+            event.preventDefault();
+            setMenuOpen(false);
+            menuButton.current?.focus();
+          }}
+        >
+          <button
+            type="button"
+            className="homepage-menu-trigger"
+            ref={menuButton}
+            aria-expanded={menuOpen}
+            aria-controls="homepage-menu"
+            onClick={() => setMenuOpen(!menuOpen)}
+          >
+            <span aria-hidden="true"><i /><i /></span>{menuOpen ? "Close menu" : "Menu"}
+          </button>
+          <div className="homepage-menu-panel" id="homepage-menu" aria-hidden={!menuOpen}>
+            <nav aria-label="Primary navigation">
+              <a href="#how-it-works" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Video tour</a>
+              <a href="#features" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Finance tools</a>
+              <a href="#roadmap" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Launch and privacy</a>
+            </nav>
+          </div>
+        </div>
         <div className="minimal-header-actions">
           <ThemeToggle />
           {preview && !authenticated ? (
@@ -145,7 +174,7 @@ export function LandingPage({
               <StaggerText lines={[['Track your'], [<em>finances.</em>]]} />
             </h1>
             <p>
-              One calm ledger for personal and family money. Monitor spending, simulate loans, and inspect cited answers before public launch.
+              Track spending, test loan repayments, and review answers with citations in your personal or family workspace.
             </p>
             <div className="minimal-cta-row">
               {preview && !authenticated ? (
@@ -187,8 +216,7 @@ export function LandingPage({
 
           <figure className="poster-stage" aria-label="Interactive finance preview">
             <div className="poster-backdrop" aria-hidden="true">
-              <span className="poster-star star-a" />
-              <span className="poster-star star-b" />
+              <img src="/visual/wealthwise-copper-card.webp" alt="" fetchPriority="high" />
             </div>
             <div className="finance-scene" data-scene={scene}>
               <span className="scene-kicker">Sample ledger</span>
@@ -211,19 +239,17 @@ export function LandingPage({
           </figure>
         </section>
 
-        <section id="how-it-works" className="minimal-tour-band landing-reveal" aria-labelledby="walkthrough-heading">
+        <section id="how-it-works" className="minimal-tour-band homepage-bento landing-reveal" tabIndex={-1} aria-labelledby="walkthrough-heading">
           <div className="tour-column">
+            <h2 id="walkthrough-heading">Take the 48-second tour</h2>
+            <p>Pick a chapter or turn on sound in the player.</p>
             <ProductTour />
           </div>
-          <div id="features" className="pillars-column">
-            <h2 id="walkthrough-heading" className="editorial-serif">Four pillars, one quiet ledger</h2>
-            <p className="pillars-lead">
-              A 48-second tour of how WealthWise connects daily tracking, projections, and shared planning without spreadsheet noise.
-            </p>
+          <div id="features" className="pillars-column" tabIndex={-1}>
+            <h2>Finance tools</h2>
             <div className="pillar-grid">
               {pillars.map((pillar) => (
                 <article key={pillar.index} className="pillar-item">
-                  <span>{pillar.index}</span>
                   <h3>{pillar.title}</h3>
                   <p>{pillar.desc}</p>
                 </article>
@@ -238,7 +264,7 @@ export function LandingPage({
               <span className="disclosure-icon" aria-hidden="true" />
               <span className="disclosure-copy">
                 <span className="editorial-serif disclosure-title">Launching soon &amp; privacy</span>
-                <span className="disclosure-sub">Synthetic-data preview · Local-first architecture</span>
+                <span className="disclosure-sub">Sample data and document handling</span>
               </span>
             </summary>
             <div className="disclosure-panel">
@@ -253,15 +279,24 @@ export function LandingPage({
         </section>
       </main>
 
-      <footer className="minimal-footer">
-        <Link className="brand minimal-brand" to="/">
-          <BrandMark />
-          <span>WealthWise AI</span>
-        </Link>
-        <div className="minimal-footer-links">
-          <span>{preview ? 'Launching soon · Public preview' : 'Launching soon · Local workspace'}</span>
-          <a href="#how-it-works">Tour</a>
-          <a href="#main">Back to top ↑</a>
+      <footer className="minimal-footer homepage-reveal-footer">
+        <div className="homepage-footer-inner">
+          <div className="homepage-footer-brand">
+            <Link className="brand minimal-brand" to="/">
+              <BrandMark />
+              <span>WealthWise AI</span>
+            </Link>
+            <p>Personal and family finance</p>
+          </div>
+          <nav className="homepage-footer-nav" aria-label="Footer navigation">
+            <a href="#how-it-works">Video tour</a>
+            <a href="#features">Finance tools</a>
+            <a href="#roadmap">Launch and privacy</a>
+          </nav>
+          <div className="homepage-footer-bar">
+            <span>{preview ? 'Public preview' : 'Local workspace'}</span>
+            <a href="#main">Back to top <span aria-hidden="true">↑</span></a>
+          </div>
         </div>
       </footer>
     </div>
