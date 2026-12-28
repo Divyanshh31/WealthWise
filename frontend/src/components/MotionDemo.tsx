@@ -36,6 +36,64 @@ export function MotionDemo() {
   }, [route]);
 
   useEffect(() => {
+    const root = document.getElementById('root');
+    if (!root || typeof IntersectionObserver === 'undefined') return;
+    const selector = [
+      '.minimal-main > .minimal-accordion',
+      '.tour-column',
+      '.pillars-column',
+      '.pillar-item',
+      '.homepage-footer-inner',
+      '.workspace #main section',
+      '.workspace #main .record',
+      '.workspace #main .goal-tile',
+    ].join(', ');
+    const registered = new WeakSet<HTMLElement>();
+    const revealed = new Set<HTMLElement>();
+    let frame = 0;
+
+    const visibility = new IntersectionObserver((entries) => {
+      let stagger = 0;
+      for (const { target, isIntersecting } of entries) {
+        if (!isIntersecting || !(target instanceof HTMLElement)) continue;
+        visibility.unobserve(target);
+        // Offset an entry when its parent has already started moving.
+        if (target.parentElement?.closest('[data-demo-section]')?.getAnimations().some(animation => animation.playState === 'running')) {
+          target.style.setProperty('--demo-section-delay', '110ms');
+        } else {
+          target.style.setProperty('--demo-section-delay', Math.min(stagger++, 3) * 45 + 'ms');
+        }
+        target.setAttribute('data-demo-section', '');
+        revealed.add(target);
+      }
+    }, { rootMargin: '0px 0px -5% 0px' });
+
+    function scan() {
+      for (const section of root!.querySelectorAll<HTMLElement>(selector)) {
+        if (registered.has(section)) continue;
+        registered.add(section);
+        visibility.observe(section);
+      }
+    }
+
+    const changes = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(scan);
+    });
+    changes.observe(root, { childList: true, subtree: true });
+    scan();
+
+    return () => {
+      changes.disconnect();
+      visibility.disconnect();
+      cancelAnimationFrame(frame);
+      for (const section of revealed) {
+        section.removeAttribute('data-demo-section');
+        section.style.removeProperty('--demo-section-delay');
+      }
+    };
+  }, [route]);
+  useEffect(() => {
     const pointer = matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
     let active: HTMLElement | null = null;
     let frame = 0;

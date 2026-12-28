@@ -1,24 +1,12 @@
 /* Keep scroll effects small and leave every section readable before it enters. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    :root .landing-redesign .minimal-main > :is(.minimal-tour-band, .minimal-accordion),
-    .workspace #main :is(.card, .snapshot, .goal-tile) {
-      animation: demo-section-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 45%;
-    }
-
     :root .landing-redesign .poster-backdrop img {
       animation: demo-art-depth linear both;
       animation-timeline: view();
       animation-range: exit 0% exit 100%;
     }
 
-    .homepage-reveal-footer .homepage-footer-inner {
-      animation: demo-section-in linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 65%;
-    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -37,14 +25,19 @@
     }
   }
 
-  /* Focus and anchor targets should render at their final positions immediately. */
-  :root .landing-redesign .minimal-main > :is(.minimal-tour-band, .minimal-accordion):is(:focus-within, :target),
-  .workspace #main :is(.card, .snapshot, .goal-tile):focus-within,
-  .homepage-reveal-footer:focus-within .homepage-footer-inner { animation: none; }
+  :root #main [data-demo-section],
+  :root .homepage-reveal-footer [data-demo-section] {
+    animation: demo-section-in 420ms cubic-bezier(.2,.75,.25,1) var(--demo-section-delay, 0ms) backwards;
+    animation-timeline: auto;
+    animation-range: normal;
+  }
+
+  :root #main [data-demo-section]:focus-within,
+  :root .homepage-reveal-footer [data-demo-section]:focus-within { animation: none; }
 }
 
 @keyframes demo-section-in {
-  from { opacity: .88; translate: 0 10px; }
+  from { opacity: .66; translate: 0 16px; }
   to { opacity: 1; translate: 0 0; }
 }
 
