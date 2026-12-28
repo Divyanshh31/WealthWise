@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import type { ApiPaths, Grant, Problem } from './types';
+import { handleLocalSandbox, isSandboxActive } from './localSandbox';
 export class ApiError extends Error { constructor(public status:number,public problem:Problem){super(problem.detail||problem.code||`Request failed (${status})`)} }
 let access:string|null=null,session:string|null=sessionStorage.getItem('ww-session'),expiry=0,renewal:Promise<Grant>|null=null;
 let timer:number|undefined;
@@ -12,12 +13,22 @@ export function clear(){clearTimeout(timer);access=null;session=null;expiry=0;se
 export async function renew():Promise<Grant>{
  if(renewal)return renewal;if(!session)throw new Error('No session');
  const expected=session;
- const rotate=async()=>{const res=await fetch('/api/auth/refresh',{method:'POST',headers:{'X-WW-Refresh':'1','X-WW-Session':expected},credentials:'same-origin'});if(!res.ok||session!==expected)throw new Error('Session ended');const grant=await res.json() as Grant;if(grant.sessionId!==expected)throw new Error('Session changed');keep(grant);return grant};
+ const rotate=async()=>{const res=await fetchAuthorized(new Request(new URL('/api/auth/refresh',window.location.origin),{method:'POST',headers:{'X-WW-Refresh':'1','X-WW-Session':expected},credentials:'same-origin'}));if(!res.ok||session!==expected)throw new Error('Session ended');const grant=await res.json() as Grant;if(grant.sessionId!==expected)throw new Error('Session changed');keep(grant);return grant};
  renewal=(navigator.locks?navigator.locks.request('ww-refresh',rotate):rotate()).finally(()=>renewal=null);return renewal
 }
 async function fetchAuthorized(req:Request):Promise<Response>{
+ const target=new URL(req.url);
+ const rawBody=req.method==='GET'||req.method==='HEAD'?null:await req.clone().text().catch(()=>null);
+ if(isSandboxActive()&&target.pathname.startsWith('/api/'))return handleLocalSandbox(target,req.method,rawBody);
  const original=req.clone();const send=(r:Request)=>{let h=new Headers(r.headers);if(access)h.set('Authorization','Bearer '+access);return fetch(new Request(r,{headers:h,credentials:'same-origin'}))};
- let res=await send(req);if(res.status===401&&session&&!new URL(req.url).pathname.startsWith('/api/auth/')){try{await renew();res=await send(original)}catch{clear()}}return res
+ let res:Response;
+ try{res=await send(req)}catch{if(target.pathname.startsWith('/api/'))return handleLocalSandbox(target,req.method,rawBody);throw new Error('Network error')}
+ const ct=res.headers.get('content-type')||'';
+ // Static hosts return HTML/empty 404 or 405 for /api/*; fall back cleanly to local browser sandbox.
+ if(target.pathname.startsWith('/api/')&&[404,405,502,503].includes(res.status)&&!ct.includes('json')){
+  return handleLocalSandbox(target,req.method,rawBody);
+ }
+ if(res.status===401&&session&&!target.pathname.startsWith('/api/auth/')){try{await renew();res=await send(original)}catch{clear()}}return res
 }
 export const client=createClient<ApiPaths>({baseUrl:window.location.origin,fetch:fetchAuthorized});
 export async function api<T>(path:string,method='GET',body?:unknown,headers?:HeadersInit):Promise<T>{

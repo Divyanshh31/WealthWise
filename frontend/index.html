@@ -3,26 +3,29 @@
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#f9f7e8"><title>WealthWise AI</title>
+<script>try{var t=localStorage.getItem('ww-theme');document.documentElement.dataset.theme=t||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch{}</script>
 <style>
-html{background:#f9f7e8}body{margin:0}
+html{background:#f9f7e8}html[data-theme="dark"]{background:#191919}body{margin:0}
 #ww-boot{position:fixed;inset:0;z-index:999999;display:grid;place-items:center;overflow:hidden;pointer-events:none;isolation:isolate;font-family:Manrope,system-ui,sans-serif;animation:boot-failsafe 0s 9s forwards}
-#ww-boot .curtain-left,#ww-boot .curtain-right{position:absolute;inset-block:0;width:50.2%;display:block;animation:none!important;transition:transform .62s cubic-bezier(.32,.06,.28,1)!important;will-change:transform;box-shadow:none;transform:translate3d(0,0,0)}
-#ww-boot .curtain-left{left:0;right:auto;background:radial-gradient(circle at 26% 32%,#ffbabb88,transparent 37%),linear-gradient(135deg,#b5dcd8,#f9f7e8)}
-#ww-boot .curtain-right{right:0;left:auto;background:radial-gradient(circle at 80% 70%,#ffa4a488,transparent 44%),linear-gradient(140deg,#f9f7e8,#ffbabb)}
-#ww-boot .curtain-logo{position:relative;z-index:3;display:grid;justify-items:center;gap:12px;color:#183e3b;letter-spacing:.15em;font-size:clamp(1.05rem,3vw,1.35rem);font-weight:800;animation:none!important;opacity:1;filter:none;transform:none;transition:opacity .22s ease,transform .24s ease!important;will-change:opacity,transform}
+#ww-boot .curtain-left,#ww-boot .curtain-right{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;animation:none!important;transition:transform .66s cubic-bezier(.76,0,.24,1)!important;will-change:transform;box-shadow:none;transform:translate3d(0,0,0)}
+#ww-boot .curtain-left{background:radial-gradient(circle at 22% 28%,#ffbabb77,transparent 42%),radial-gradient(circle at 82% 76%,#b5dcd899,transparent 46%),linear-gradient(180deg,#f9f7e8,#e9f2ee);border-bottom:4px solid #356d64}
+#ww-boot .curtain-right{display:none}
+#ww-boot .curtain-logo{position:relative;z-index:3;display:grid;justify-items:center;gap:12px;color:#183e3b;letter-spacing:.15em;font-size:clamp(1.05rem,3vw,1.35rem);font-weight:800;animation:none!important;opacity:1;filter:none;transform:translate3d(0,0,0);transition:opacity .26s ease,transform .42s cubic-bezier(.76,0,.24,1)!important;will-change:opacity,transform}
 #ww-boot .curtain-logo b{color:#793e47}
 #ww-boot .curtain-logo small{color:#355e59;font-size:.64rem;letter-spacing:.24em}
 #ww-boot .curtain-mark{width:72px;height:72px;display:grid;place-items:center;border-radius:23px;background:#f9f7e8;color:#224f4a;border:1px solid #386b6244;box-shadow:0 18px 60px #29473d2a}
 #ww-boot .curtain-mark svg{width:48px;height:48px}
 #ww-boot .curtain-progress{height:3px;border-radius:4px;width:106px;background:#254c472a;overflow:hidden;position:relative}
 #ww-boot .curtain-progress:after{content:'';position:absolute;inset:0;width:45%;border-radius:5px;background:#3c7771;animation:boot-progress .65s ease-in-out infinite alternate;will-change:transform}
-#ww-boot.is-opening .curtain-left{transform:translate3d(-103%,0,0)}
-#ww-boot.is-opening .curtain-right{transform:translate3d(103%,0,0)}
-#ww-boot.is-opening .curtain-logo{opacity:0;transform:scale(.93)}
-html[data-theme="dark"] #ww-boot .curtain-left{background:radial-gradient(circle at 25% 35%,#b5dcd832,transparent 40%),linear-gradient(125deg,#1c3538,#13262b)}
-html[data-theme="dark"] #ww-boot .curtain-right{background:radial-gradient(circle at 75% 65%,#ffa4a42a,transparent 42%),linear-gradient(140deg,#243a3c,#3d2930)}
-html[data-theme="dark"] #ww-boot .curtain-logo,html[data-theme="dark"] #ww-boot .curtain-logo small{color:#f9f7e8}
-html[data-theme="dark"] #ww-boot .curtain-logo b{color:#ffbabb}
+#ww-boot.is-opening .curtain-left,#ww-boot.is-opening .curtain-right{transform:translate3d(0,-104%,0)}
+#ww-boot.is-opening .curtain-logo{opacity:0;transform:translate3d(0,-28px,0) scale(.96)}
+html[data-theme="dark"] #ww-boot .curtain-left{background:radial-gradient(circle at 20% 28%,#750e2188,transparent 48%),radial-gradient(circle at 82% 80%,#e3651d38,transparent 44%),linear-gradient(180deg,#191919 0%,#191919 60%,#2c1419 100%);border-bottom:4px solid #bed754}
+html[data-theme="dark"] #ww-boot .curtain-mark{background:#bed754;color:#191919;border-color:#bed754;box-shadow:0 18px 50px #00000080}
+html[data-theme="dark"] #ww-boot .curtain-logo{color:#f5f2eb}
+html[data-theme="dark"] #ww-boot .curtain-logo small{color:#c2bab2}
+html[data-theme="dark"] #ww-boot .curtain-logo b{color:#bed754}
+html[data-theme="dark"] #ww-boot .curtain-progress{background:#f5f2eb24}
+html[data-theme="dark"] #ww-boot .curtain-progress:after{background:#e3651d}
 #ww-boot[hidden]{display:none!important}
 @keyframes boot-progress{from{transform:translateX(-25%)}to{transform:translateX(155%)}}
 @keyframes boot-failsafe{to{visibility:hidden;opacity:0}}

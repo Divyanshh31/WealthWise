@@ -5,7 +5,7 @@ import {BrowserRouter,Routes,Route,Navigate,useLocation,useNavigate} from 'react
 import {registerSW} from 'virtual:pwa-register';
 import {authentic,renew,sessionState,subscribe,clear} from './api/client';
 import {ToastProvider,Loading} from './components/ui';
-import {BootCurtain} from './components/motion';import {CurlField} from './components/CurlField';import './i18n';import './theme.css';import './motion.css';import './palette.css';import './landing.css';import './workspace.css';import './studio.css';
+import {BootCurtain} from './components/motion';import {CurlField} from './components/CurlField';import './i18n';import './theme.css';import './motion.css';import './palette.css';import './landing.css';import './workspace.css';import './studio.css';import './editorial.css';
 // Only document entry goes through the homepage. Client-side routes stay navigable.
 const workspacePaths=new Set(['overview','transactions','budgets','loans','goals','investments','simulator','assistant','insights','family','reports','settings']);
 const entry=window.location.pathname.slice(1);

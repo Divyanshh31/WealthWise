@@ -1,0 +1,625 @@
+/* Shared editorial visual layer — brings the landing page's minimal poster concept,
+   serif/sans contrast, docked frosted glass header, dark palette (#191919 / #750E21 /
+   #E3651D / #BED754), and native motion across Auth, Dashboard, Records, Assistant, and Studio. */
+
+:root {
+  --editorial-serif: Georgia, 'Times New Roman', serif;
+  --editorial-radius: 14px;
+  --editorial-radius-sm: 10px;
+}
+
+/* 1. Docked full-width frosted glassmorphism topbar (matches .minimal-header) */
+.topbar {
+  position: relative;
+  z-index: 30;
+  width: 100%;
+  min-height: 74px;
+  padding: 12px clamp(16px, 3vw, 40px);
+  border-radius: 0;
+  background: color-mix(in srgb, var(--card) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, #ffffff 60%, var(--line));
+  box-shadow: 0 6px 24px -16px rgba(35, 61, 58, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+}
+
+html[data-theme='dark'] .topbar {
+  background: color-mix(in srgb, #191919 72%, transparent);
+  border-bottom-color: color-mix(in srgb, #bed754 18%, rgba(255, 255, 255, 0.12));
+  box-shadow: 0 8px 28px -16px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(245, 242, 235, 0.08);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topbar {
+    background: var(--card);
+  }
+}
+
+/* Unique brand-mark view-transition anchors (never inside .drawer-brand or footer) */
+.topbar .topbar-brand .brand-mark,
+.auth-art .brand .brand-mark {
+  view-transition-name: brand-mark;
+  box-shadow: none;
+}
+
+html[data-theme='dark'] :is(.topbar .topbar-brand .brand-mark, .auth-art .brand .brand-mark, .drawer-brand .brand-mark) {
+  background: #bed754;
+  color: #191919;
+  border-color: #bed754;
+}
+
+/* 2. Editorial typography: tight sans + italic Georgia serif headings */
+.workspace .page-title h1,
+.drawer-brand h2,
+.briefing h3,
+.welcome-ai h3,
+.auth-form h1 {
+  font-family: var(--editorial-serif);
+  font-style: italic;
+  font-weight: 500;
+  letter-spacing: -0.028em;
+  line-height: 1.08;
+}
+
+.workspace .page-title h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.75rem);
+  view-transition-name: page-heading;
+}
+
+.workspace .page-title .eyebrow,
+.auth-form .eyebrow,
+.drawer-brand .eyebrow {
+  letter-spacing: 0.12em;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.workspace .page-title .section-emblem {
+  border-radius: var(--editorial-radius);
+  transform: none;
+  border: 1px solid var(--line);
+  box-shadow: -5px 5px 0 color-mix(in srgb, var(--blue) 18%, transparent);
+}
+
+html[data-theme='dark'] .workspace .page-title .section-emblem {
+  background: #750e21;
+  color: #bed754;
+  border-color: #962036;
+  box-shadow: -5px 5px 0 #e3651d55;
+}
+
+/* Crisp poster-flat surfaces instead of blurry rounded SaaS cards */
+body .workspace :is(.card, .snapshot, .brief, .briefing, .record, .drawer-group, .drawer-body),
+body .auth-form,
+body .dialog {
+  border-radius: var(--editorial-radius);
+  border: 1px solid var(--line);
+  box-shadow: none;
+}
+
+body .workspace .card.hero {
+  border-radius: 16px;
+  box-shadow: -8px 8px 0 color-mix(in srgb, var(--blue) 18%, transparent);
+}
+
+html[data-theme='dark'] body .workspace .card.hero {
+  border-color: #750e21;
+  box-shadow: -8px 8px 0 #750e2155;
+}
+
+body .workspace :is(.goal-tile, .snapshot-card, .brief-value, .lab-result, .scoreline > div, .experiment, .composer, .prompt-grid button) {
+  border-radius: var(--editorial-radius-sm);
+}
+
+body :is(button, select, input, textarea, .drawer-trigger, .drawer-link, .desk-row button, .desk-row a, .chips button, .chips a) {
+  border-radius: var(--editorial-radius-sm);
+}
+
+/* 3. Auth page — matches landing poster hero + dark palette */
+.auth-shell {
+  min-height: 100svh;
+  padding: clamp(14px, 2vw, 18px);
+  gap: clamp(14px, 2vw, 22px);
+  background: var(--canvas);
+}
+
+.auth-art {
+  min-height: 0;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  box-shadow: -10px 10px 0 color-mix(in srgb, var(--blue) 16%, transparent);
+}
+
+html[data-theme='dark'] .auth-art {
+  border-color: #750e21;
+  box-shadow: -10px 10px 0 #750e2166;
+}
+
+.auth-art .art-copy h1 {
+  font-size: clamp(2.8rem, 5vw, 4.7rem);
+  font-weight: 820;
+  letter-spacing: -0.062em;
+  line-height: 0.99;
+}
+
+html[data-theme='dark'] .auth-art .auth-kicker {
+  color: #bed754;
+}
+
+.auth-panel {
+  min-height: 0;
+  justify-content: flex-start;
+  align-items: stretch;
+  gap: clamp(16px, 2.5vh, 28px);
+  padding: clamp(20px, 3vw, 34px);
+}
+
+.auth-panel-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.auth-panel-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-panel-tools .theme-toggle {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.auth-form {
+  margin: auto;
+  background: var(--card);
+  padding: clamp(24px, 3vw, 36px);
+  box-shadow: -8px 8px 0 color-mix(in srgb, var(--blue) 12%, transparent);
+}
+
+html[data-theme='dark'] .auth-art .ribbon {
+  filter: sepia(0.85) hue-rotate(332deg) saturate(1.4) brightness(0.88);
+  opacity: 0.78;
+}
+
+html[data-theme='dark'] .auth-form {
+  background: #201a1b;
+  border-color: #4f252d;
+  box-shadow: -8px 8px 0 #750e2155;
+}
+
+.auth-form h1 {
+  font-size: clamp(2rem, 3vw, 2.55rem);
+  margin: 10px 0 8px;
+}
+
+.auth-home-link {
+  border-radius: var(--editorial-radius-sm);
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.auth-home-link:hover {
+  border-color: var(--line);
+}
+
+/* 4. Top drawer editorial refinement (keeps 2 .drawer-layer elements & drawerBodyIn animation) */
+.drawer-body {
+  background: var(--card);
+}
+
+html[data-theme='dark'] .drawer-body {
+  background: #1e191a;
+  border-color: #4f252d;
+}
+
+html[data-theme='dark'] .drawer-group {
+  background: #251e1f;
+  border-color: #3e2b2f;
+}
+
+.drawer-group-head > span {
+  font-variant-numeric: tabular-nums;
+}
+
+.drawer-link {
+  box-shadow: none;
+}
+
+html[data-theme='dark'] .drawer-link:hover {
+  background: #750e2138;
+  border-color: #e3651d;
+}
+
+/* 5. Consistent dark-mode cleanup across workspace.css & studio.css (no leftover teal/green) */
+html[data-theme='dark'] :is(.brief-tools a, .welcome-ai) {
+  background: radial-gradient(ellipse at top right, #750e21, transparent 78%), #2a181c;
+  color: #f5f2eb;
+  border: 1px solid #592630;
+}
+
+html[data-theme='dark'] .brief-tools a:hover {
+  background: #750e21;
+  border-color: #e3651d;
+}
+
+html[data-theme='dark'] :is(.brief-tools a svg, .welcome-ai svg) {
+  color: #bed754;
+}
+
+html[data-theme='dark'] .transcript .bubble {
+  background: #750e21;
+  color: #f5f2eb;
+  border: 1px solid #962036;
+}
+
+html[data-theme='dark'] .composer button[aria-pressed='true'] {
+  background: #bed754;
+  color: #191919;
+}
+
+html[data-theme='dark'] .prompt-grid button span {
+  background: #750e21;
+  color: #bed754;
+}
+
+html[data-theme='dark'] .prompt-grid button:nth-child(4n+2) span,
+html[data-theme='dark'] .prompt-grid button:nth-child(4n+3) span {
+  background: #e3651d;
+  color: #191919;
+}
+
+html[data-theme='dark'] .route-reveal .record h3:before,
+html[data-theme='dark'] .route-reveal .card:not(.hero) > h2:before {
+  background: #bed754;
+}
+
+html[data-theme='dark'] .route-reveal .record:nth-of-type(even) h3:before,
+html[data-theme='dark'] .record-grid > .card:nth-child(even) > h2:before {
+  background: #e3651d;
+}
+
+html[data-theme='dark'] .desk-row a {
+  background: #750e21;
+  color: #f5f2eb;
+  border-color: #962036;
+}
+
+html[data-theme='dark'] .desk-row a:hover {
+  background: #92162d;
+  border-color: #e3651d;
+}
+
+html[data-theme='dark'] :is(.rail a[aria-current], .rail a:hover, .phone-dock a[aria-current]) {
+  background: #bed754;
+  color: #191919;
+}
+
+html[data-theme='dark'] body .orb {
+  background: radial-gradient(circle at 32% 20%, #bed754 0%, #e3651d 42%, #750e21 76%, #191919 100%);
+  border-color: #191919;
+  box-shadow: inset 0 0 8px #ffffff40, 0 10px 24px #00000080;
+}
+
+html[data-theme='dark'] .orb:before {
+  border-color: #bed75499;
+}
+
+html[data-theme='dark'] .orb:after {
+  border-color: #e3651d99;
+}
+
+html[data-theme='dark'] .badges [data-earned='true'],
+html[data-theme='dark'] .monogram {
+  background: #750e21;
+  color: #bed754;
+  border: 1px solid #962036;
+}
+
+html[data-theme='dark'] .wealth-pass {
+  background: radial-gradient(ellipse at 105% 110%, #e3651d88, transparent 54%), linear-gradient(135deg, #191919, #750e21);
+  border: 1px solid #962036;
+}
+
+html[data-theme='dark'] .calendar-map button {
+  color: #f5f2eb;
+  --card: #2a2022;
+  --swatch-mint: #750e21;
+}
+
+html[data-theme='dark'] .toast-item {
+  background: #750e21;
+  color: #f5f2eb;
+  border-color: #bed754;
+}
+
+html[data-theme='dark'] .toast-item.info {
+  background: #2b2022;
+  color: #f5f2eb;
+  border-color: #e3651d;
+}
+
+html[data-theme='dark'] .check-draw {
+  color: #bed754;
+}
+
+html[data-theme='dark'] .dialog::backdrop {
+  background: #0d0809b8;
+}
+
+html[data-theme='dark'] .goal-tile progress,
+html[data-theme='dark'] .notice progress,
+html[data-theme='dark'] .brief-table progress {
+  accent-color: #e3651d;
+}
+
+/* 6. Clean hairline tables and readable focus rings */
+.table-scroll th {
+  border-bottom: 1px solid var(--line);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.table-scroll td {
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 75%, transparent);
+}
+
+.live-dot {
+  background: #356d64;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--swatch-mint) 60%, transparent);
+}
+
+html[data-theme='dark'] .live-dot {
+  background: #e3651d;
+  box-shadow: 0 0 0 4px #750e2188;
+}
+
+/* 7. Native View Transitions & scroll-driven reveals (modern-web-guidance) */
+::view-transition-old(page-heading),
+::view-transition-new(page-heading) {
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @keyframes editorial-enter {
+      from {
+        opacity: 0.35;
+        translate: 0 12px;
+      }
+      to {
+        opacity: 1;
+        translate: 0 0;
+      }
+    }
+
+    .dashboard-stack > *,
+    .record-grid > .card {
+      animation: editorial-enter auto linear backwards;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+
+/* 8. Command palette polish (light + dark, full-width search, crisp keycaps, footer) */
+.dialog:has(.command-results) {
+  width: min(92vw, 560px);
+  padding: 20px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: -8px 8px 0 color-mix(in srgb, var(--blue) 16%, transparent);
+}
+
+html[data-theme='dark'] .dialog:has(.command-results) {
+  background: #1e191a;
+  border-color: #4f252d;
+  box-shadow: -8px 8px 0 #750e2166;
+}
+
+.dialog:has(.command-results) .dialog-head {
+  margin-bottom: 14px;
+}
+
+.dialog:has(.command-results) .dialog-head h2 {
+  font-family: var(--editorial-serif);
+  font-style: italic;
+  font-weight: 500;
+  font-size: 1.5rem;
+  letter-spacing: -0.025em;
+}
+
+.dialog:has(.command-results) .dialog-head button {
+  min-width: 38px;
+  min-height: 38px;
+  padding: 0;
+  border-radius: 10px;
+}
+
+.command-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 0 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--field);
+  color: var(--muted);
+}
+
+.command-search:focus-within {
+  border-color: var(--blue);
+  outline: 2px solid color-mix(in srgb, var(--blue) 28%, transparent);
+  outline-offset: 1px;
+}
+
+.command-search input {
+  flex: 1;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.94rem;
+  outline: none;
+  box-shadow: none;
+}
+
+.command-results {
+  display: grid;
+  gap: 2px;
+  max-height: min(56vh, 420px);
+  overflow-y: auto;
+  padding: 4px 6px 4px 0;
+  scrollbar-gutter: stable;
+}
+
+.command-group-label {
+  padding: 10px 12px 4px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.command-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 12px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  font-size: 0.91rem;
+  font-weight: 650;
+  text-align: left;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+.command-item:hover,
+.command-item:focus-visible {
+  background: color-mix(in srgb, var(--swatch-mint) 38%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 35%, transparent);
+  outline: none;
+}
+
+html[data-theme='dark'] .command-item:hover,
+html[data-theme='dark'] .command-item:focus-visible {
+  background: #750e2148;
+  border-color: #e3651d;
+  color: #f5f2eb;
+}
+
+.command-item kbd,
+.command-hint kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  background: var(--card);
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+html[data-theme='dark'] .command-item kbd,
+html[data-theme='dark'] .command-hint kbd {
+  background: #2a2022;
+  border-color: #4f252d;
+  color: #bed754;
+}
+
+.command-meta {
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.command-empty {
+  margin: 0;
+  padding: 20px 12px;
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.command-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.command-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+.command-signout {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--field);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.command-signout:hover {
+  border-color: var(--outflow, #a84b58);
+  color: var(--outflow, #a84b58);
+}
+
+@media (max-width: 560px) {
+  .command-hint {
+    display: none;
+  }
+  .command-footer {
+    justify-content: flex-end;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace .page-title h1 {
+    view-transition-name: none;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

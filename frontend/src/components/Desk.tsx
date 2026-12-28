@@ -1,5 +1,6 @@
 import {useEffect,useState,lazy,Suspense} from 'react';
 import {Link,useNavigate} from 'react-router-dom';
+import {runViewTransition} from './viewTransition';
 import {useQuery} from '@tanstack/react-query';
 import {useTranslation} from 'react-i18next';
 import type {Workspace} from '../pages/Layout';
@@ -92,14 +93,23 @@ export function Commands({w,suffix,links,query,close}:Props&{query:string;close:
  function run(path:string,add=false,search?:string){
   close();
   if(path==='theme'){document.querySelector<HTMLButtonElement>('.theme-toggle')?.click();return}
-  navigate('/'+path+suffix,{state:{add:add?path:null,search}})
+  runViewTransition(()=>navigate('/'+path+suffix,{state:{add:add?path:null,search}}),'main h1')
  }
  const visible=commands.filter(([k,l])=>!q||k.toLowerCase()===q||t(l).toLowerCase().includes(q));
+ const matchedLinks=links.filter(([id,l])=>!commands.some(x=>x[2]===id)&&(!q||t(l).toLowerCase().includes(q)));
+ const matchedRecords=q?Object.entries({goals:d.goals,budgets:d.budgets,loans:d.debts,investments:d.portfolio.holdings}).flatMap(([id,rows])=>rows.filter(x=>x.name.toLowerCase().includes(q)).map(x=>({id,name:x.name}))):[];
+ const matchedTx=term===q&&q.length>1?(search.data?.items||[]):[];
+ const hasResults=visible.length>0||matchedLinks.length>0||matchedRecords.length>0||matchedTx.length>0;
  useEffect(()=>{function enter(e:KeyboardEvent){if(e.key==='Enter'&&q.length===1&&visible[0]&&e.target instanceof HTMLInputElement){e.preventDefault();const [k,,id]=visible.find(x=>x[0].toLowerCase()===q)??visible[0];run(id,'TGB'.includes(k))}}document.addEventListener('keydown',enter);return()=>document.removeEventListener('keydown',enter)});
- return <div className="command-results">
- {visible.map(([k,l,id])=><button className="row-btn" key={k} onClick={()=>run(id,'TGB'.includes(k))}>{t(l)} <kbd>{k}</kbd></button>)}
- {links.filter(([id,l])=>!commands.some(x=>x[2]===id)&&t(l).toLowerCase().includes(q)).map(([id,label])=><button className="row-btn" key={id} onClick={()=>run(id)}>{t(label)}</button>)}
- {q&&Object.entries({goals:d.goals,budgets:d.budgets,loans:d.debts,investments:d.portfolio.holdings}).flatMap(([id,rows])=>rows.filter(x=>x.name.toLowerCase().includes(q)).map((x,i)=><button key={id+i} className="row-btn" onClick={()=>run(id)}>{x.name} · {id}</button>))}
- {term===q&&q.length>1&&search.data?.items.map(({id,data:x})=><button key={id} className="row-btn" onClick={()=>{close();navigate('/transactions'+suffix.replace(/month=[^&]+/,'month='+x.date.slice(0,7)),{state:{search:x.description}})}}>{x.description} · {x.date} · {fmt(x.amount,x.currency)}</button>)}<ErrorText error={search.error}/>
+ return <div className="command-results" role="group" aria-label="Command results">
+ {visible.map(([k,l,id])=><button className="command-item" key={k} onClick={()=>run(id,'TGB'.includes(k))}><span>{t(l)}</span><kbd>{k}</kbd></button>)}
+ {matchedLinks.length>0&&<div className="command-group-label">Pages</div>}
+ {matchedLinks.map(([id,label])=><button className="command-item" key={id} onClick={()=>run(id)}><span>{t(label)}</span><span className="command-meta">Go ↗</span></button>)}
+ {matchedRecords.length>0&&<div className="command-group-label">Workspace records</div>}
+ {matchedRecords.map((r,i)=><button key={r.id+i} className="command-item" onClick={()=>run(r.id)}><span>{r.name}</span><span className="command-meta">{r.id}</span></button>)}
+ {matchedTx.length>0&&<div className="command-group-label">Transactions</div>}
+ {matchedTx.map(({id,data:x})=><button key={id} className="command-item" onClick={()=>{close();runViewTransition(()=>navigate('/transactions'+suffix.replace(/month=[^&]+/,'month='+x.date.slice(0,7)),{state:{search:x.description}}),'main h1')}}><span>{x.description} · {x.date}</span><span className="command-meta">{fmt(x.amount,x.currency)}</span></button>)}
+ {!hasResults&&!search.isFetching&&<p className="command-empty">No matching commands, pages, or records.</p>}
+ <ErrorText error={search.error}/>
  </div>
 }
