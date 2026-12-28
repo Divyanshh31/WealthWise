@@ -122,7 +122,7 @@ export function LandingPage({
         </nav>
         <div className="minimal-header-actions">
           <ThemeToggle />
-          {preview ? (
+          {preview && !authenticated ? (
             <a className="landing-signin" href="#tour">Watch tour</a>
           ) : authenticated ? (
             <button type="button" className="primary minimal-header-cta" onClick={open}>Open dashboard</button>
@@ -148,12 +148,14 @@ export function LandingPage({
               One calm ledger for personal and family money. Monitor spending, simulate loans, and inspect cited answers before public launch.
             </p>
             <div className="minimal-cta-row">
-              {preview ? (
+              {preview && !authenticated ? (
                 <>
                   <button type="button" className="primary minimal-primary" onClick={watch}>
                     Watch the tour <span aria-hidden="true">↗</span>
                   </button>
-                  <a className="minimal-secondary" href="#roadmap">What’s launching</a>
+                  <button type="button" className="minimal-secondary" onClick={demo} disabled={busy}>
+                    {busy ? 'Preparing demo…' : 'Explore with sample data'}
+                  </button>
                 </>
               ) : authenticated ? (
                 <button type="button" className="primary minimal-primary" onClick={open}>

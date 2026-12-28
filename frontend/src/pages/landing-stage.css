@@ -854,3 +854,19 @@ html[data-theme='dark'] .launch-disclosure {
     padding: 0 16px 18px;
   }
 }
+
+@media (max-width: 640px) {
+  .minimal-header .minimal-brand {
+    min-width: 0;
+    white-space: normal;
+  }
+
+  .minimal-header-cta {
+    white-space: normal;
+  }
+
+  .minimal-hero,
+  .minimal-tour-band {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

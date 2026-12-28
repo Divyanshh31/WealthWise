@@ -20,12 +20,15 @@ async function fetchAuthorized(req:Request):Promise<Response>{
  const target=new URL(req.url);
  const rawBody=req.method==='GET'||req.method==='HEAD'?null:await req.clone().text().catch(()=>null);
  if(isSandboxActive()&&target.pathname.startsWith('/api/'))return handleLocalSandbox(target,req.method,rawBody);
+ const demoRegistration=target.pathname==='/api/auth/register'&&req.method==='POST'&&
+  JSON.parse(rawBody||'{}')?.demo===true;
+ if(demoRegistration&&import.meta.env.MODE==='showcase')return handleLocalSandbox(target,req.method,rawBody);
  const original=req.clone();const send=(r:Request)=>{let h=new Headers(r.headers);if(access)h.set('Authorization','Bearer '+access);return fetch(new Request(r,{headers:h,credentials:'same-origin'}))};
  let res:Response;
- try{res=await send(req)}catch{if(target.pathname.startsWith('/api/'))return handleLocalSandbox(target,req.method,rawBody);throw new Error('Network error')}
+ try{res=await send(req)}catch(error){if(demoRegistration)return handleLocalSandbox(target,req.method,rawBody);throw error}
  const ct=res.headers.get('content-type')||'';
  // Static hosts return HTML/empty 404 or 405 for /api/*; fall back cleanly to local browser sandbox.
- if(target.pathname.startsWith('/api/')&&[404,405,502,503].includes(res.status)&&!ct.includes('json')){
+ if(demoRegistration&&[404,405,500,502,503,504].includes(res.status)&&!ct.includes('json')){
   return handleLocalSandbox(target,req.method,rawBody);
  }
  if(res.status===401&&session&&!target.pathname.startsWith('/api/auth/')){try{await renew();res=await send(original)}catch{clear()}}return res

@@ -199,6 +199,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
   return {
     displayCurrency: currency,
     combinedAvailable: true,
+    transactionAmounts: Object.fromEntries(txs.map(row => [row.id, mkMoney(row.data.amount, currency)])),
     selected,
     previous,
     balanceSeries,
@@ -298,6 +299,7 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
   if (path === '/api/auth/refresh' && method === 'POST') {
     const user = findUserBySession(sessionStorage.getItem('ww-session'));
     if (!user) return makeProblem(401, 'NO_SESSION', 'Session ended.');
+    currentSession = sessionStorage.getItem('ww-session');
     return ok(makeGrant(user));
   }
 

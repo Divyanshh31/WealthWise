@@ -36,7 +36,7 @@ function App(){
  const start=workspacePaths.has(home)?'/'+home:'/overview';
  const enter=()=>{setAuth(true);navigate('/',{replace:true});window.scrollTo(0,0)};
  const explore=()=>{setAuth(true);navigate(start,{replace:true})};
- if(import.meta.env.MODE==='showcase'||(location.pathname==='/'&&!authView))return <HomePage authenticated={auth} start={start} onLogin={explore}/>;
+ if((import.meta.env.MODE==='showcase'&&!auth)||(location.pathname==='/'&&!authView))return <HomePage authenticated={auth} start={start} onLogin={explore}/>;
  if(!auth)return <AuthPage key={authView||'signin'} initialRegister={authView==='signup'} onLogin={enter}/>;
  if(location.pathname==='/'&&authView)return <Navigate to="/" replace/>;
  return <Routes><Route element={<Layout/>}><Route index element={<Navigate to={start} replace/>}/><Route path="overview" element={<DashboardPage/>}/><Route path="transactions" element={<TransactionsPage/>}/><Route path="budgets" element={<RecordsPage kind="budgets"/>}/><Route path="loans" element={<RecordsPage kind="loans"/>}/><Route path="goals" element={<RecordsPage kind="goals"/>}/><Route path="investments" element={<RecordsPage kind="trades"/>}/><Route path="simulator" element={<SimulatorPage/>}/><Route path="assistant" element={<AssistantPage/>}/><Route path="insights" element={<InsightsPage/>}/><Route path="family" element={<FamilyPage/>}/><Route path="reports" element={<ReportsPage/>}/><Route path="settings" element={<SettingsPage/>}/><Route path="*" element={<Navigate to="/overview" replace/>}/></Route></Routes>
