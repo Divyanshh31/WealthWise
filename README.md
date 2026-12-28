@@ -2,7 +2,7 @@
 
 [Watch the product tour](https://wealthwise-showcase.vercel.app) · [Explore the workspace guide](WORKSPACE-GUIDE.md)
 
-WealthWise combines a React frontend with a Java backend and PostgreSQL for personal and family finance. The hosted preview shows the homepage and 48-second feature tour. Run the full stack locally for accounts, dashboards and the assistant. Use fictional data only.
+WealthWise combines a React frontend with a Java backend and PostgreSQL for personal and family finance. The hosted preview shows the homepage and 50-second video tutorial. Run the full stack locally for accounts, dashboards and the assistant. Use fictional data only.
 
 To reproduce the static preview, run `npm ci` and `npm run build -- --mode showcase --outDir dist` inside `frontend`. Publish only `frontend/dist`.
 

@@ -29,11 +29,11 @@ test.describe('animated feature tour',()=>{
   const video=page.locator('.tour-player video');
   await expect(video).toHaveJSProperty('muted',true);
   await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime),{timeout:12000}).toBeGreaterThan(.25);
-  await expect(video).toHaveJSProperty('duration',48);
+  await expect(video).toHaveJSProperty('duration',50);
   await page.getByRole('button',{name:'Enable sound'}).click();
   await expect(video).toHaveJSProperty('muted',false);
-  await page.getByLabel('Tour chapter').selectOption('8');
-  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(32);
+  await page.getByLabel('Tour chapter').selectOption({label:'07 · Savings goals'});
+  await expect.poll(()=>video.evaluate((v:HTMLVideoElement)=>v.currentTime)).toBeGreaterThan(34);
   await page.getByRole('button',{name:'Pause tour'}).click();
   await expect(video).toHaveJSProperty('paused',true);
   await page.setViewportSize({width:360,height:800});

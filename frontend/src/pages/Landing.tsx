@@ -241,7 +241,7 @@ export function LandingPage({
 
         <section id="how-it-works" className="minimal-tour-band homepage-bento landing-reveal" tabIndex={-1} aria-labelledby="walkthrough-heading">
           <div className="tour-column">
-            <h2 id="walkthrough-heading">Take the 48-second tour</h2>
+            <h2 id="walkthrough-heading">Take the 50-second tour</h2>
             <p>Pick a chapter or turn on sound in the player.</p>
             <ProductTour />
           </div>

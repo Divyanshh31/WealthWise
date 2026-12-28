@@ -4,7 +4,7 @@ The development preview runs at [127.0.0.1:8081](http://127.0.0.1:8081/). Choose
 
 ## Five-minute demo
 
-Opening WealthWise, refreshing a workspace URL, signing in or registering starts at the homepage. The 48-second tour introduces all 12 sections with fictional figures. Select **Enable sound** to hear the effects or choose a chapter to jump ahead. Reduced-motion visitors can start it manually. After refreshing a signed-in workspace, **Continue where you left off** returns to that page. **Open your dashboard** uses the preferred workspace screen. **Explore with sample data** goes straight into a disposable workspace.
+Opening WealthWise, refreshing a workspace URL, signing in or registering starts at the homepage. The 50-second tutorial shows the homepage, dashboard, transactions, loans, and savings goals with fictional data. Select **Enable sound** to hear the effects or choose a chapter to jump ahead. Reduced-motion visitors can start it manually. After refreshing a signed-in workspace, **Continue where you left off** returns to that page. **Open your dashboard** uses the preferred workspace screen. **Explore with sample data** goes straight into a disposable workspace.
 
 1. Open **Overview**. Select a category to open its ledger entries. Scroll to **My dashboard**, choose **Arrange widgets**, then hide or move a panel. The arrows are the keyboard alternative to dragging.
 2. Select the floating star or press **Alt+A**. Ask “Show expenses above ₹5,000”. Try “Add ₹450 expense for Swiggy”. Check the proposed currency, date, amount and workspace. **Cancel** leaves the ledger unchanged. **Confirm & save** writes the entry using your current permissions.
