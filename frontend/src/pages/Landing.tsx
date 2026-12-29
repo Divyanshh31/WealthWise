@@ -6,6 +6,7 @@ import { ThemeToggle } from '../components/ThemeToggle';
 import { runViewTransition } from '../components/viewTransition';
 import { createSampleWorkspace } from '../api/demo';
 import { ErrorText } from '../components/ui';
+import { useHoverDropdown } from '../components/useHoverDropdown';
 import './landing-stage.css';
 
 const pillars = [
@@ -65,7 +66,8 @@ export function LandingPage({
 }) {
   const resume = useLocation().state?.resume as string | undefined;
   const [scene, setScene] = useState(0);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const menu = useHoverDropdown();
+  const menuOpen = menu.open;
   const menuButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
@@ -122,12 +124,12 @@ export function LandingPage({
           className="homepage-menu"
           data-open={menuOpen}
           onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+            if (!event.currentTarget.contains(event.relatedTarget)) menu.close();
           }}
           onKeyDown={(event) => {
             if (event.key !== 'Escape' || !menuOpen) return;
             event.preventDefault();
-            setMenuOpen(false);
+            menu.close();
             menuButton.current?.focus();
           }}
         >
@@ -137,15 +139,16 @@ export function LandingPage({
             ref={menuButton}
             aria-expanded={menuOpen}
             aria-controls="homepage-menu"
-            onClick={() => setMenuOpen(!menuOpen)}
+            {...menu.triggerHover}
+            onClick={menu.toggle}
           >
             <span aria-hidden="true"><i /><i /></span>{menuOpen ? "Close menu" : "Menu"}
           </button>
-          <div className="homepage-menu-panel" id="homepage-menu" aria-hidden={!menuOpen}>
+          <div {...menu.popupHover} className="homepage-menu-panel" id="homepage-menu" aria-hidden={!menuOpen}>
             <nav aria-label="Primary navigation">
-              <a href="#how-it-works" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Video tour</a>
-              <a href="#features" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Finance tools</a>
-              <a href="#roadmap" tabIndex={menuOpen ? 0 : -1} onClick={() => setMenuOpen(false)}>Launch and privacy</a>
+              <a href="#how-it-works" tabIndex={menuOpen ? 0 : -1} onClick={() => menu.close()}>Video tour</a>
+              <a href="#features" tabIndex={menuOpen ? 0 : -1} onClick={() => menu.close()}>Finance tools</a>
+              <a href="#roadmap" tabIndex={menuOpen ? 0 : -1} onClick={() => menu.close()}>Launch and privacy</a>
             </nav>
           </div>
         </div>

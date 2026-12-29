@@ -665,3 +665,10 @@ html[data-theme='dark'] .command-hint kbd {
     animation: none !important;
   }
 }
+
+/* A hover preview leaves the toolbar available. Clicking opens the full drawer. */
+.top-drawer[data-hover='true'] {
+  top: 76px;
+  z-index: 31;
+}
+.top-drawer[data-hover='true'] .drawer-body { max-height: calc(100dvh - 96px); }
