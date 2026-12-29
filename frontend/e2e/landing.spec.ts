@@ -5,7 +5,7 @@ test('minimal landing page covers pillars, disclosure, scene switcher, and auth 
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: /Track your\s*finances\./i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Know what you have left after bills\./i })).toBeVisible();
   await expect(page.locator('.pillar-item')).toHaveCount(4);
 
   // Scene switcher cycles with tabular counter update
@@ -24,7 +24,7 @@ test('minimal landing page covers pillars, disclosure, scene switcher, and auth 
   await page.getByRole('link', { name: 'Sign in', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible();
   await page.getByRole('link', { name: /Home/ }).click();
-  await expect(page.getByRole('heading', { name: /Track your\s*finances\./i })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Know what you have left after bills\./i })).toBeVisible();
 
   await page.getByRole('link', { name: 'Create account', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Create account', exact: true })).toBeVisible();

@@ -37,9 +37,9 @@ const iconPaths:Record<string,string>={
 };
 function NavIcon({name}:{name:string}){return <span className="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d={iconPaths[name]||iconPaths.overview}/></svg></span>}
 const drawerGroups=[
- {label:'Everyday finance',sub:'01 / MANAGE',items:['overview','transactions','budgets','loans']},
- {label:'Wealth & planning',sub:'02 / PLAN',items:['goals','investments','simulator','insights']},
- {label:'Connected workspace',sub:'03 / CONNECT',items:['assistant','family','reports','settings']}
+ {label:'Review spending',sub:'',items:['overview','transactions','budgets','loans']},
+ {label:'Plan ahead',sub:'',items:['goals','investments','simulator','insights']},
+ {label:'Workspace and reports',sub:'',items:['assistant','family','reports','settings']}
 ];
 const drawerDescriptions:Record<string,string>={overview:'Your complete financial picture',transactions:'Track, import and organize spending',budgets:'Stay within your monthly limits',loans:'Monitor debt and upcoming dues',goals:'Build savings for what matters',investments:'Follow your assets and holdings',simulator:'Explore different financial scenarios',insights:'Understand patterns and forecasts',assistant:'Ask your finance assistant',family:'Manage your shared workspace',reports:'Create reports and saved scenarios',settings:'Personalize your account'};
 function TopDrawer({suffix,onClose,dropdown}:{suffix:string;onClose:(restore:boolean)=>void;dropdown:ReturnType<typeof useHoverDropdown>}){
@@ -51,7 +51,7 @@ function TopDrawer({suffix,onClose,dropdown}:{suffix:string;onClose:(restore:boo
   <div className="drawer-stack"><div className="drawer-layer drawer-layer-back" aria-hidden="true"/><div className="drawer-layer drawer-layer-middle" aria-hidden="true"/>
    <div className="drawer-body">
     <header className="drawer-heading"><div className="drawer-brand"><BrandMark/><div><span className="eyebrow">WEALTHWISE / EXPLORE</span><h2>Navigate your workspace</h2><p>Everything you need to manage, plan and grow.</p></div></div><button autoFocus={!dropdown.hovered} className="drawer-close" type="button" aria-label="Close navigation" onClick={()=>dismiss()}><span aria-hidden="true">×</span><span>Close</span></button></header>
-    <nav className="drawer-nav" aria-label="Main navigation">{drawerGroups.map(group=><section key={group.label} className="drawer-group"><div className="drawer-group-head"><span>{group.sub}</span><h3>{group.label}</h3></div><div className="drawer-links">{group.items.map(p=>{const label=t(links.find(x=>x[0]===p)?.[1]||p);return <NavLink key={p} aria-label={label} aria-describedby={'drawer-info-'+p} to={'/'+p+suffix} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();dismiss(false,()=>runViewTransition(()=>navigate('/'+p+suffix),'main h1'))}} className={({isActive})=>'drawer-link'+(isActive?' active':'')}><span className="drawer-icon"><NavIcon name={p}/></span><span className="drawer-link-copy"><strong>{label}</strong><small id={'drawer-info-'+p}>{drawerDescriptions[p]}</small></span><span className="drawer-link-arrow" aria-hidden="true">↗</span></NavLink>})}</div></section>)}</nav>
+    <nav className="drawer-nav" aria-label="Main navigation">{drawerGroups.map(group=><section key={group.label} className="drawer-group"><div className="drawer-group-head">{group.sub&&<span>{group.sub}</span>}<h3>{group.label}</h3></div><div className="drawer-links">{group.items.map(p=>{const label=t(links.find(x=>x[0]===p)?.[1]||p);return <NavLink key={p} aria-label={label} aria-describedby={'drawer-info-'+p} to={'/'+p+suffix} onClick={e=>{if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();dismiss(false,()=>runViewTransition(()=>navigate('/'+p+suffix),'main h1'))}} className={({isActive})=>'drawer-link'+(isActive?' active':'')}><span className="drawer-icon"><NavIcon name={p}/></span><span className="drawer-link-copy"><strong>{label}</strong><small id={'drawer-info-'+p}>{drawerDescriptions[p]}</small></span><span className="drawer-link-arrow" aria-hidden="true">↗</span></NavLink>})}</div></section>)}</nav>
     <footer className="drawer-footer"><span><i className="live-dot"/> Private local workspace <span className="drawer-footer-divider">·</span> 12 sections</span><button type="button" className="drawer-logout" onClick={()=>dismiss(false,()=>void logout())}><NavIcon name="logout"/>{t('Sign out')}</button></footer>
    </div>
   </div>
@@ -113,11 +113,12 @@ export function Layout(){
  <Desk key={scope+month+fam.data.me} w={workspace} page={page} links={links} suffix={suffix}/>
  <WorkspacePageBoundary key={location.pathname}><RouteReveal key={location.pathname}>
   {!['overview','transactions'].includes(page)&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
-  {!['overview','transactions'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
+  {!['overview','transactions','budgets','goals'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
   <Outlet context={workspace}/>
   {page==='overview'&&<details className="card overview-analysis"><summary>More financial analysis</summary><Brief key={'overview-brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/></details>}
   {page==='transactions'&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
-  {['overview','transactions'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
+  {page==='overview'&&<Studio key={scope+month} w={workspace} page={page}/>}
+  {page==='transactions'&&<details className="card tool-disclosure"><summary>{t('Spending calendar')}</summary><Studio key={scope+month} w={workspace} page={page}/></details>}
 
  </RouteReveal></WorkspacePageBoundary></main>
  </div>{drawerOpen&&<TopDrawer suffix={suffix} dropdown={drawer} onClose={restore=>{drawer.close();requestAnimationFrame(()=>{if(restore)menuButton.current?.focus();else document.getElementById('main')?.focus()})}}/>}

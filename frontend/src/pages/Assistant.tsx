@@ -3,7 +3,9 @@ import {Link,useLocation} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import {useQuery} from '@tanstack/react-query';
 import {api,sessionState,renew} from '../api/client';
-import {params} from '../api/resources';
+import {list as listRecords,params} from '../api/resources';
+import {isSandboxActive} from '../api/localSandbox';
+import type {Row} from '../api/types';
 import {useWorkspace,type Workspace} from './Layout';
 import {useStored,vault} from '../components/Twin';
 import {CompareDocuments} from '../components/Analysis';
@@ -57,6 +59,9 @@ async function stream(question:string,language:string,month:string,scope:ReturnT
 export function Conversation({w,context}:{w:Workspace;context?:Topic}){
  const {scope,month,account,refresh,dashboard,period}=w;
  const d=dashboard as unknown as Snapshot;
+ const sandbox=isSandboxActive();
+ const [budgetToUpdate,setBudgetToUpdate]=useState<Row<Record<string,string|number>>>();
+ const [loadingBudget,setLoadingBudget]=useState(false);
  const {t}=useTranslation(),location=useLocation();
  const initial=context??topicList.find(k=>k===location.state?.topic);
  const sequence=useRef(Date.now());
@@ -105,12 +110,26 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
  }
  async function ask(text=q,shortcut=false){
   const question=text.trim();
-  if(!question||request.current)return;
+  if(!question||request.current||loadingBudget)return;
   const search=question.toLocaleLowerCase();
   const documentSearch=!shortcut&&(documentMode||/document|agreement|clause|penalty|contract|policy|prepayment|interest rate|दस्तावेज|समझौता/i.test(question));
   if(!shortcut&&!documentSearch){
+   const change=search.match(/^(?:change|set|update)(?: my)? (housing|food|shopping|transport|bills|other) budget to (?:₹|inr\s*)?([\d,]+(?:\.\d{1,2})?)\s*$/i);
+   if(change){
+    setErr(undefined);setLoadingBudget(true);
+    try{
+     const amount=Number(change[2].replaceAll(',',''));
+     if(!Number.isFinite(amount)||amount<=0)throw Error('Enter a positive budget amount in INR.');
+     const budgets=await listRecords<Record<string,string|number>>('budgets',scope);
+     const budget=budgets.find(row=>String(row.data.name).toLowerCase()===change[1].toLowerCase()&&row.data.date===month&&row.ownerId===w.family.me);
+     if(!budget)throw Error('No editable budget in this category for the selected month.');
+     setBudgetToUpdate(budget);
+     preview({resource:'budgets',data:{name:String(budget.data.name),date:month,threshold:Number(budget.data.threshold??80),amount}});
+    }catch(e){setErr(e)}finally{setLoadingBudget(false)}
+    return;
+   }
    const entry=parseEntry(question,month);
-   if(entry){preview(entry);return}
+   if(entry){setBudgetToUpdate(undefined);preview(entry);return}
    const above=search.replaceAll(',','').match(/(?:above|over|greater than|more than)\s*(?:₹|inr)?\s*(\d+(?:\.\d+)?)/);
    if(above&&/expense|transaction|spend/.test(search)){append({question,minimum:+above[1]});setQ('');return}
    if(/report|download pdf/.test(search)){append({question,report:true});setQ('');return}
@@ -131,29 +150,32 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
      /free cash|after payments|cash flow/.test(search)?'net':undefined);
    if(match){explore(match,question);setQ('');return}
   }
+  if(sandbox&&documentSearch){setErr(Error('Document search requires a connected workspace. Sample ledger questions still work.'));return;}
   const controller=new AbortController();
   request.current=controller;setPending(question);setTokens('');setErr(undefined);
   const prefix=documentMode&&!shortcut?'Document: ':'';
   const key=quick.find(k=>t(k).toLowerCase()===search);
   try{
-   const answer=await stream(prefix+(!documentSearch&&key?key:question),account.language,month,scope,controller.signal,
+   const answer=sandbox?await api<Answer>('/api/v1/assistant/ask?'+params(scope),'POST',{question,language:account.language,month}):await stream(prefix+(!documentSearch&&key?key:question),account.language,month,scope,controller.signal,
     s=>{if(!controller.signal.aborted)setTokens(v=>v+s)});
    if(!controller.signal.aborted){append({question,answer});if(!shortcut)setQ('')}
   }catch(e){if(!controller.signal.aborted)setErr(e)}
   finally{request.current=null;setPending('');setTokens('')}
  }
- const busy=!!pending;
+ const busy=!!pending||loadingBudget;
  const related=last?.topic?follow[last.topic]:last?.answer?.provider==='calculation'?['compare','categories'] as Topic[]:[];
  return <div className="copilot">
   <Card className="conversation">
-   <header className="chat-heading"><Spark/><div><h2>{t('AI assistant')}</h2><small>{t(scope==='family'?'Family':'Personal')} · {month} · {account.currency}</small></div>
+   <header className="chat-heading"><Spark/><div><h2>{t('AI assistant')}</h2><small>{t(scope==='family'?'Family':'Personal')} · {month} · {account.currency} · {sandbox?'Sample data':'Workspace data'}</small></div>
     {history.length>0&&<button disabled={busy} onClick={()=>{setHistory([]);setErr(undefined);setQ('');setDocumentMode(false)}}>{t('Clear chat')}</button>}</header>
+   <details className="tool-disclosure chat-options"><summary>Chat history and storage</summary>
    <div className="chips chat-controls"><button disabled={busy||!history.length} onClick={()=>switchThread()}>＋ {t('New thread')}</button>
    <select disabled={busy||!archive.length} aria-label="Previous threads" value="" onChange={e=>switchThread(Number(e.target.value))}><option value="" disabled>Threads · {archive.length}</option>{archive.map((a,i)=><option key={i} value={i}>{a.name}</option>)}</select>
    {archive.length>0&&<button onClick={()=>store([])}>Clear archived</button>}
    </div><small>20 turns per thread · {remember?'Saved on this device':'This tab only'} · Tools use current figures.</small>
    {scope==='personal'&&<label className="remember"><input type="checkbox" checked={remember} onChange={changeRetention}/> Keep this month’s chats after sign-out</label>}
    {storageError&&<p role="alert">Browser storage unavailable. New turns may not be saved.</p>}
+   </details>
    <div className="transcript" ref={list} role="log" aria-label={t('History')}>
     {!history.length&&!busy&&<div className="welcome-ai"><Spark/><h3>{t('Ask about your finances or search an uploaded agreement.')}</h3></div>}
     {history.map(({question,answer,topic,cut,id,minimum,report})=><article key={id}>
@@ -168,15 +190,15 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
       {answer.verifiedCitations?.map((c,j)=><blockquote key={j}><b>{c.document} · {t('Page')} {c.page}</b><p>{c.quote}</p>{c.charStart!=null&&<small>Characters {c.charStart}–{c.charEnd}</small>}</blockquote>)}
       {answer.unverifiedCitations&&<p className="notice">Unverified citations rejected.</p>}
       {answer.insufficientEvidence&&<p>{t('No supporting passage found.')}</p>}
-      <div className="evidence">{t('Source')}: {answer.provider} · {answer.retrievalMode} {answer.verifiedCitations?.length?'· '+answer.verifiedCitations.length+' verified excerpts':''}</div>
+      <div className="evidence">{t('Source')}: {sandbox?'Sample ledger':answer.verifiedCitations?.length?'Uploaded documents':answer.provider==='calculation'?'Workspace figures':answer.provider} {answer.verifiedCitations?.length?'· '+answer.verifiedCitations.length+' verified excerpts':''}</div>
      </>}
     </article>)}
-    {busy&&<><div className="bubble">{pending}</div><div className="answer">{tokens||t('Searching')+'…'}</div></>}
+    {pending&&<><div className="bubble">{pending}</div><div className="answer">{tokens||t('Searching')+'…'}</div></>}
    </div>
    {related.length>0&&<div className="suggestions">{related.map(k=><button key={k} disabled={busy} onClick={()=>explore(k)}>↳ {t(topics[k][0])}</button>)}</div>}
    <ErrorText error={err}/>
-   {proposal&&<Proposal w={w} entry={proposal} close={()=>{preview(undefined);setQ('')}}/>}
-   <Voice lang={account.language} write={setQ} read={last?.answer?.answer??list.current?.lastElementChild?.textContent??''}/>
+   {proposal&&<Proposal w={w} entry={proposal} existingBudget={budgetToUpdate} close={()=>{setBudgetToUpdate(undefined);preview(undefined);setQ('')}}/>}
+   <details className="tool-disclosure chat-options"><summary>Voice tools</summary><Voice lang={account.language} write={setQ} read={last?.answer?.answer??list.current?.lastElementChild?.textContent??''}/></details>
    {last?.answer&&<button disabled={busy} onClick={()=>void ask(last.question)}>{t('Regenerate')}</button>}
    <form className="composer" onSubmit={e=>{e.preventDefault();void ask()}}>
     <textarea aria-label={t('Ask a question')} placeholder={t('Ask a question')+'…'} rows={2} disabled={busy} required maxLength={documentMode?790:800}
@@ -184,18 +206,18 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
     <div><button type="button" disabled={busy||q.length>790} aria-pressed={documentMode} onClick={()=>setDocumentMode(!documentMode)}>{documentMode?'✓ ':''}{t('Documents')}</button>
      {busy?<button type="button" onClick={()=>request.current?.abort()}>{t('Cancel')}</button>:<button className="primary" disabled={!q.trim()}>{t('Ask')} <span aria-hidden="true">↑</span></button>}</div>
    </form>
-   <div className="suggestions">{quick.map(x=><button type="button" key={x} onClick={()=>void ask(t(x),true)} disabled={busy}>{t(x)}</button>)}</div>
+   <details className="tool-disclosure chat-options"><summary>Suggested questions</summary><div className="suggestions">{quick.map(x=><button type="button" key={x} onClick={()=>void ask(t(x),true)} disabled={busy}>{t(x)}</button>)}</div></details>
   </Card>
-  <div className="tools-rail">
+  <details className="tools-rail tool-disclosure"><summary>Assistant tools and documents</summary>
    <Card title={t('Financial overview')}><div className="prompt-grid">{topicList.map((k,i)=><button key={k} disabled={busy} onClick={()=>explore(k)}><span aria-hidden="true">{['↔','◔','▥','◷','◎','↗','±','='][i]}</span>{t(topics[k][0])}</button>)}</div></Card>
-   <Card title={t('Quick actions')}><div className="chips">{['Add ₹450 expense for Swiggy','Create a monthly Food budget of ₹8,000','Create a goal for education worth ₹2 lakh','Show expenses above ₹5,000','Generate report'].map(x=><button key={x} onClick={()=>{setDocumentMode(false);setQ(x)}}>{x}</button>)}</div></Card>
+   <Card title={t('Quick actions')}><div className="chips">{['Change Food budget to ₹16,000','Add ₹450 expense for Swiggy','Create a monthly Food budget of ₹8,000','Create a goal for education worth ₹2 lakh','Show expenses above ₹5,000','Generate report'].map(x=><button key={x} onClick={()=>{setDocumentMode(false);setQ(x)}}>{x}</button>)}</div></Card>
    <Card title={t('Documents')}><p className="muted">{t('PDF or TXT · Searchable text only')}</p>
-    <button onClick={()=>{setFile(undefined);setUpload(true)}}>{t('Add document')} ＋</button>
+    {sandbox?<p>Document upload and citations require a connected workspace.</p>:<button onClick={()=>{setFile(undefined);setUpload(true)}}>{t('Add document')} ＋</button>}
     <ErrorText error={docs.error}/>
     {docs.data&&docs.data.documents.length>1&&<CompareDocuments key={docs.data.documents.join('|')} w={w} names={docs.data.documents}/>}
     {docs.data?.documents.map(n=><div className="row" key={n}><span>{n}</span><button onClick={async()=>{try{await api('/api/documents?shared='+(scope==='family')+'&name='+encodeURIComponent(n),'DELETE');refresh();await docs.refetch()}catch(e){setErr(e)}}}>{t('Delete')}</button></div>)}
-    {!docs.data?.documents.length&&<Empty text={t('No records yet')}/>}</Card>
-  </div>
+    {!sandbox&&!docs.data?.documents.length&&<Empty text={t('No documents yet. Upload a searchable PDF or text file.')}/>}</Card>
+  </details>
   {upload&&<Dialog title={t('Add document')} onClose={()=>setUpload(false)}><form onSubmit={async e=>{e.preventDefault();if(file){try{const data=new FormData();data.append('file',file);await api('/api/documents?shared='+(scope==='family'),'POST',data);refresh();setUpload(false);setDocumentMode(true);await docs.refetch()}catch(e){setErr(e)}}}}><Field label={t('File')}><input type="file" accept=".pdf,.txt" onChange={e=>setFile(e.target.files?.[0])} required/></Field><button className="primary">{t('Save')}</button></form></Dialog>}
  </div>
 }

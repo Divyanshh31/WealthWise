@@ -1380,3 +1380,36 @@ html[data-theme='dark'] .landing-redesign .homepage-reveal-footer {
     padding-top: calc(clamp(28px, 6vw, 104px) + 25px);
   }
 }
+
+:root .landing-redesign .minimal-hero h1 {
+  font-size: clamp(2.55rem, 5.8vw, 6.2rem);
+  letter-spacing: -.067em;
+}
+:root .landing-redesign .poster-stage {
+  justify-items: stretch;
+  align-content: end;
+}
+:root .landing-redesign .poster-backdrop {
+  inset: 0 auto auto 50%;
+  transform: translateX(-50%);
+  width: 76%;
+  height: 85%;
+}
+:root .landing-redesign .finance-scene,
+:root .landing-redesign .poster-controls {
+  width: min(100%, 430px);
+  justify-self: end;
+}
+:root .landing-redesign .sample-budget-link {
+  margin-top: 12px;
+  width: 100%;
+  background: var(--home-control);
+  border-color: var(--home-line);
+  color: var(--home-ink);
+  text-align: left;
+}
+@media (max-width: 640px) {
+  :root .landing-redesign .minimal-hero h1 { font-size: clamp(2.45rem, 10.5vw, 4rem); }
+  :root .landing-redesign .poster-stage { padding-top: clamp(130px, 45vw, 250px); }
+  :root .landing-redesign .poster-backdrop { height: clamp(160px, 53vw, 315px); }
+}

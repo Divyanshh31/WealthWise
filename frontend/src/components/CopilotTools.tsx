@@ -3,28 +3,29 @@ import {useQuery} from '@tanstack/react-query';
 import {Link} from 'react-router-dom';
 import {useTranslation} from 'react-i18next';
 import type {Workspace} from '../pages/Layout';
-import {create,transactions} from '../api/resources';
+import {create,transactions,update} from '../api/resources';
 import type {Row,Transaction} from '../api/types';
 import {Dialog,Field,ErrorText,fmt,useToast} from './ui';
 import {parseEntry} from './planning';
 import {moneyTools,type Snapshot,type Topic} from './Brief';
 
-export function Proposal({w,entry,close}:{w:Workspace;entry:NonNullable<ReturnType<typeof parseEntry>>;close:()=>void}){
+export function Proposal({w,entry,close,existingBudget}:{w:Workspace;entry:NonNullable<ReturnType<typeof parseEntry>>;close:()=>void;existingBudget?:Row<Record<string,string|number>>}){
  const [draft,set]=useState<Record<string,string|number>>({...entry.data} as unknown as Record<string,string|number>);
  const [busy,wait]=useState(false),[error,fail]=useState<unknown>();
  const lock=useRef(false),toast=useToast();
  const categories=['Housing','Food','Shopping','Transport','Bills','Other'];
  if(w.scope==='family'&&w.family.role==='VIEWER')return <Dialog title="Read only" onClose={close}>This workspace is read only.</Dialog>
- return <Dialog title={'Review · '+entry.resource} onClose={()=>{if(!busy)close()}}>
+ return <Dialog title={existingBudget?'Review budget change':'Review · '+entry.resource} onClose={()=>{if(!busy)close()}}>
  <p>{w.scope==='family'?'Shared with '+w.family.label:'Personal workspace'} · INR · Confirm all fields before saving.</p>
+ {existingBudget&&<p className="budget-comparison"><strong>{String(existingBudget.data.name)}</strong> · {fmt(Number(existingBudget.data.amount),'INR',w.account.language)} → {fmt(Number(draft.amount),'INR',w.account.language)}<br/><small>You requested a new limit for this month. Your transactions stay as recorded.</small></p>}
  <form onSubmit={async e=>{
   e.preventDefault();if(lock.current)return;
   lock.current=true;wait(true);
-  try{await create(entry.resource,w.scope,draft);w.refresh();toast('Saved');close()}catch(e){fail(e);lock.current=false;wait(false)}
+  try{if(existingBudget)await update('budgets',w.scope,existingBudget,{...existingBudget.data,amount:draft.amount});else await create(entry.resource,w.scope,draft);w.refresh();toast('Saved');close()}catch(e){fail(e);lock.current=false;wait(false)}
  }}>
  {Object.entries(draft).map(([k,v])=><Field label={k} key={k}>{(entry.resource==='budgets'&&k==='name')||k==='category'?
- <select value={v} onChange={e=>set({...draft,[k]:e.target.value})}>{(k==='category'?['Auto',...categories,'Income']:categories).map(c=><option key={c}>{c}</option>)}</select>:
- <input type={typeof v==='number'?'number':k==='date'?entry.resource==='budgets'?'month':'date':'text'} min={k==='amount'?0.01:0} max={k==='threshold'?100:undefined} step="any" value={v} readOnly={k==='kind'||k==='currency'} required onChange={e=>set({...draft,[k]:typeof v==='number'?Number(e.target.value):e.target.value})}/>}</Field>)}
+ <select value={v} disabled={!!existingBudget} onChange={e=>set({...draft,[k]:e.target.value})}>{(k==='category'?['Auto',...categories,'Income']:categories).map(c=><option key={c}>{c}</option>)}</select>:
+ <input type={typeof v==='number'?'number':k==='date'?entry.resource==='budgets'?'month':'date':'text'} min={k==='amount'?0.01:0} max={k==='threshold'?100:undefined} step="any" value={v} readOnly={k==='kind'||k==='currency'||(!!existingBudget&&k!=='amount')} required onChange={e=>set({...draft,[k]:typeof v==='number'?Number(e.target.value):e.target.value})}/>}</Field>)}
  <ErrorText error={error}/><div className="actions"><button type="button" disabled={busy} onClick={close}>Cancel</button><button className="primary" disabled={busy}>Confirm & save</button></div></form></Dialog>
 }
 

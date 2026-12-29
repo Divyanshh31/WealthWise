@@ -36,7 +36,7 @@ function App(){
  const home=localStorage.getItem('ww-home')||'overview';
  const start=workspacePaths.has(home)?'/'+home:'/overview';
  const enter=()=>{setAuth(true);navigate('/',{replace:true});window.scrollTo(0,0)};
- const explore=()=>{setAuth(true);navigate(start,{replace:true})};
+ const explore=(category?:string)=>{setAuth(true);navigate(category?'/transactions':start,{replace:true,state:category?{category}:undefined})};
  if((import.meta.env.MODE==='showcase'&&!auth)||(location.pathname==='/'&&!authView))return <HomePage authenticated={auth} start={start} onLogin={explore}/>;
  if(!auth)return <AuthPage key={authView||'signin'} initialRegister={authView==='signup'} onLogin={enter}/>;
  if(location.pathname==='/'&&authView)return <Navigate to="/" replace/>;

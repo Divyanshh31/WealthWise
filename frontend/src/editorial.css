@@ -788,3 +788,86 @@ html[data-theme] .workspace .page-title .section-emblem {
 @media (min-width: 360px) and (max-width: 850px) {
   :root .workspace .topbar-left .workspace-switch { grid-column: auto; }
 }
+
+/* Shared spacing and focus treatment for reading and acting on financial records. */
+.workspace {
+  --panel-radius: 14px;
+  --control-radius: 9px;
+  --panel-padding: clamp(14px, 2vw, 24px);
+}
+body .workspace :is(.card, .record, .snapshot) { border-radius: var(--panel-radius); }
+.workspace :is(button, select, input:not([type="checkbox"]):not([type="range"]), .workspace-action-link) {
+  border-radius: var(--control-radius);
+}
+.workspace :is(button, a, select, input, textarea, summary):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.workspace .record-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(125px,100%),1fr));
+  gap: 12px;
+  margin-block: 12px;
+}
+.workspace .record-metrics > div { display: grid; gap: 2px; }
+.workspace .record-metrics :is(small,strong) { overflow-wrap: anywhere; }
+.workspace .record-metrics small { color: var(--muted); }
+.workspace :is(.record-metrics, .overview-alerts) progress {
+  width: 100%;
+  grid-column: 1 / -1;
+  height: 8px;
+  accent-color: var(--blue);
+}
+.workspace-action-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.workspace .tool-disclosure > summary,
+.workspace .record-details > summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-weight: 700;
+}
+.workspace .tool-disclosure[open] > summary { margin-bottom: 10px; }
+.workspace .overview-alerts .actions { margin-top: 12px; }
+.workspace .overview-alerts .notice { margin: 0; }
+.workspace .resource-budgets { grid-template-columns: minmax(0,1fr); }
+.workspace .record-details { margin-block: 8px; }
+.workspace .copilot { grid-template-columns: minmax(0,1fr); }
+.workspace .tools-rail { background: var(--card); padding: var(--panel-padding); border: 1px solid var(--line); border-radius: var(--panel-radius); }
+.workspace .chat-options { color: var(--muted); }
+.hide-values .workspace :is(.record-metrics strong, .overview-alerts .row) { filter: blur(8px); }
+@media(max-width: 640px) {
+  .workspace .transaction-ledger :is(table,tbody) { display: block; width: 100%; }
+  .workspace .transaction-ledger thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .workspace .transaction-ledger thead:focus-within { position: static; clip-path: none; width: auto; height: auto; }
+  .workspace .transaction-row {
+    display: grid;
+    grid-template-columns: auto minmax(0,1fr) minmax(0,auto);
+    grid-template-areas: "select description amount" "select category date" "select options options";
+    gap: 3px 8px;
+    border-bottom: 1px solid var(--line);
+    padding: 10px 0;
+  }
+  .workspace .transaction-row > td { display: block; min-width: 0; padding: 0; border: 0; overflow-wrap: anywhere; }
+  .workspace .transaction-row .tx-select { grid-area: select; }
+  .workspace .transaction-row .tx-description { grid-area: description; font-weight: 750; }
+  .workspace .transaction-row .tx-amount { grid-area: amount; text-align: end; font-variant-numeric: tabular-nums; }
+  .workspace .transaction-row .tx-date { grid-area: date; text-align: end; }
+  .workspace .transaction-row .tx-category { grid-area: category; }
+  .workspace .transaction-row .tx-options { grid-area: options; }
+  .workspace .transaction-row :is(.tx-category,.tx-date) { color: var(--muted); font-size: .8rem; }
+}
+
+.workspace .tx-detail-link { padding: 2px 0; text-align: start; }
+.transaction-details { display: grid; gap: 12px; }
+.transaction-details > div { display: grid; grid-template-columns: minmax(80px,1fr) 2fr; gap: 10px; }
+.transaction-details dt { color: var(--muted); }
+.transaction-details dd { margin: 0; overflow-wrap: anywhere; }
+ .workspace .goal-estimate { grid-column: 1 / -1; }

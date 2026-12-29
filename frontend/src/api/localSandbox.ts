@@ -117,7 +117,7 @@ function computeTotals(txs: Row<Transaction>[], month: string, currency: Currenc
 function computeDashboard(uid: string, currency: Currency, month: string, period: number): Dashboard {
   const store = getStore(uid);
   const txs = (store.transactions || []) as Row<Transaction>[];
-  const budgetsRaw = store.budgets || [];
+  const budgetsRaw = (store.budgets || []).filter(row => row.data.date === month);
   const goalsRaw = store.goals || [];
   const loansRaw = store.loans || [];
   const cardsRaw = store.cards || [];
@@ -146,7 +146,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     const spent = selected.categories[name]?.amount || 0;
     const ratio = limit > 0 ? spent / limit : 0;
     const threshold = (Number(b.data.threshold) || 80) / 100;
-    return { name, spent: mkMoney(spent, currency), limit: mkMoney(limit, currency), ratio, alert: ratio >= threshold };
+    return { id: b.id, name, spent: mkMoney(spent, currency), limit: mkMoney(limit, currency), ratio, alert: ratio >= threshold };
   });
   const budgetAlerts = budgets.filter((b) => b.alert).map((b) => ({ name: b.name, ratio: b.ratio }));
 
@@ -156,6 +156,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     const months = Number(l.data.months) || 60;
     const payment = Number(l.data.payment) || (rate > 0 ? (principal * rate) / (1 - Math.pow(1 + rate, -months)) : principal / months);
     return {
+      id: l.id,
       name: String(l.data.name || 'Debt'),
       monthlyPaymentInr: payment,
       amount: mkMoney(principal, currency),
@@ -414,7 +415,7 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
       debtTotal: Money;
     };
     const answer = `Local preview summary for ${month}: income ${d.selected.income.amount ?? 0} ${user.currency}, expenses ${d.selected.expenses.amount ?? 0} ${user.currency}, ledger balance ${d.selected.balance.amount ?? 0} ${user.currency}, net worth ${d.netWorth.amount ?? 0} ${user.currency}, and debt ${d.debtTotal.amount ?? 0} ${user.currency}.`;
-    return ok({ answer, hits: [], source: 'local-preview' });
+    return ok({ answer, provider: 'sample-ledger', retrievalMode: 'browser', verifiedCitations: [], calculationTable: [] });
   }
 
   if (path === '/api/v1/transactions' && method === 'GET') {

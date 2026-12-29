@@ -197,7 +197,7 @@ export function Studio({page,w}:{page:string;w:Workspace}){
  if(page==='investments'){
   const holdings=d.portfolio.holdings.map(h=>({name:h.name,size:h.displayedMarketValue.amount??0})).filter(x=>x.size>0);
   return <>{holdings.length>0&&<Card className="studio" title="Portfolio allocation"><ResponsiveContainer width="100%" height={165}><Treemap data={holdings} dataKey="size" fill="#427a71" stroke="var(--card)" isAnimationActive={false}><Tooltip formatter={(v:number)=>format(v)}/></Treemap></ResponsiveContainer>
-   {holdings.map(x=><div className="row" key={x.name}>{x.name}<b>{format(x.size)}</b></div>)}</Card>}<IndiaLab w={w}/></>
+   {holdings.map(x=><div className="row" key={x.name}>{x.name}<b>{format(x.size)}</b></div>)}</Card>}<details className="card tool-disclosure"><summary>Investment and savings calculators</summary><IndiaLab w={w}/></details></>
  }
  if(page==='budgets'&&d.budgets.length)return <div className="bento">{d.budgets.map((b,i)=>{
   const left=b.limit.amount!=null&&b.spent.amount!=null?b.limit.amount-b.spent.amount:null;

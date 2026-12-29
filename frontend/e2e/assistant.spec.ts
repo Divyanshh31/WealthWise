@@ -3,6 +3,7 @@ import {test,expect} from '@playwright/test';
 test('workspace context, linked spending scenarios and document evidence',async({page})=>{
  await page.goto('/');
  await page.getByRole('button',{name:'Explore with sample data'}).click();
+ await page.getByText('More financial analysis',{exact:true}).click();
  await page.locator('.brief-tools a').click();
  const log=page.getByRole('log');
  await expect(log.locator('.brief-table')).toBeVisible();
@@ -16,6 +17,7 @@ test('workspace context, linked spending scenarios and document evidence',async(
  await page.getByRole('button',{name:'Clear chat'}).click();
  await expect(log.locator('article')).toHaveCount(0);
 
+ await page.getByText('Assistant tools and documents',{exact:true}).click();
  await page.getByRole('button',{name:'Add document'}).click();
  const dialog=page.getByRole('dialog');
  await dialog.locator('input[type=file]').setInputFiles({

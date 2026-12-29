@@ -4,7 +4,7 @@ import {useTranslation} from 'react-i18next';
 import {useSearchParams} from 'react-router-dom';
 import {useWorkspace} from './Layout';
 import {Card,fmt,useToast} from '../components/ui';
-import {useNavigate} from 'react-router-dom';import {useStored,vault} from '../components/Twin';
+import {Link,useNavigate} from 'react-router-dom';import {useStored,vault} from '../components/Twin';
 import {Odometer,InViewReveal,useParallax} from '../components/motion';
 import type {Money} from '../api/types';
 type Goal={id?:string;name:string;saved:Money;amount:Money;progress:number};
@@ -28,7 +28,7 @@ export function DashboardPage(){
  const drill=(category:string)=>nav('/transactions?'+new URLSearchParams({scope:w.scope,month:w.month,period:String(w.period)}),{state:{category}});
  const depth=useParallax<HTMLDivElement>();
  const {t}=useTranslation(),{dashboard:d,account,period}=useWorkspace(),[q,setQ]=useSearchParams();
- const v=d as unknown as {selected:{balance:Money;income:Money;expenses:Money;categories:Record<string,Money>};balanceSeries:{month:string;balance:Money}[];netWorth:Money;netChangeRatio:number;budgetAlerts:{name:string;ratio:number}[];upcomingDues:{name:string;date:string;payment:Money}[];goals:Goal[];combinedAvailable:boolean;freeCashFlow:Money;debtTotal:Money};
+ const v=d as unknown as {selected:{balance:Money;income:Money;expenses:Money;categories:Record<string,Money>};balanceSeries:{month:string;balance:Money}[];netWorth:Money;netChangeRatio:number;budgetAlerts:{name:string;ratio:number}[];budgets?:{name:string;spent:Money;limit:Money}[];upcomingDues:{name:string;date:string;payment:Money}[];goals:Goal[];combinedAvailable:boolean;freeCashFlow:Money;debtTotal:Money};
  const m=(x:Money)=>fmt(x?.amount,account.currency,account.language);
  const values=useMemo(()=>v.balanceSeries.map(x=>({month:x.month,amount:x.balance.amount})),[v.balanceSeries]);
  const cats=useMemo(()=>Object.entries(v.selected.categories).filter(x=>x[1].amount!==null).map(([name,x])=>({name,value:x.amount||0})),[v.selected.categories]);
@@ -45,7 +45,20 @@ export function DashboardPage(){
   <Card title={t('Spent this month')}><strong>{number(total)}</strong><p>{w.month}</p></Card>
   <Card title={t('Next payment')}><strong>{nextPayment?m(nextPayment.payment):'—'}</strong><p>{nextPayment?nextPayment.name+' · '+nextPayment.date:t('No upcoming payments')}</p></Card>
  </section>
- <Card title={t('Budget alerts')}>{v.budgetAlerts.length?v.budgetAlerts.map(b=><div className="notice" key={b.name}><div className="row"><b>{b.name}</b><strong>{Math.round(b.ratio*100)}%</strong></div><progress aria-label={b.name+' budget utilization'} max={1} value={Math.min(1,Math.max(0,b.ratio))}/></div>):<p>{t('Within limits')}</p>}</Card>
+ <Card title={t('Budget alerts')} className="overview-alerts">{v.budgetAlerts.length?v.budgetAlerts.map(b=>{
+  const budget=v.budgets?.find(item=>item.name===b.name);
+  const spent=budget?.spent.amount, limit=budget?.limit.amount;
+  const left=spent==null||limit==null?null:limit-spent;
+  const budgetUrl='/budgets?'+new URLSearchParams({scope:w.scope,month:w.month,period:String(w.period)});
+  return <article className="notice" key={b.name}>
+   <div className="row"><div><b>{b.name}</b>{left!=null&&<span> · {fmt(Math.abs(left),currency,locale)} {left<0?t('over budget'):t('left')}</span>}</div><strong>{Math.round(b.ratio*100)}%</strong></div>
+   <progress aria-label={b.name+' budget utilization'} max={1} value={Math.min(1,Math.max(0,b.ratio))}/>
+   <div className="actions">
+    <button type="button" onClick={()=>drill(b.name)}>{t('Review transactions')}</button>
+    <Link className="secondary workspace-action-link" to={budgetUrl} state={{editBudget:b.name}}>{t(w.scope==='family'&&w.family.role==='VIEWER'?'View budget':'Edit budget')}</Link>
+   </div>
+  </article>;
+ }):<p>{t('Within limits')}</p>}</Card>
  <div className="overview-grid">
  <Card className="hero"><div className="row"><span className="balance-label">{t('Ledger balance')}</span><select aria-label="Chart period" value={period} onChange={e=>{const n=new URLSearchParams(q);n.set('period',e.target.value);setQ(n)}}>{[3,6,12].map(x=><option key={x} value={x}>{x} months</option>)}</select></div>
  <h2>{number(v.selected.balance)}</h2><div className="balance-meta">Net cash-flow change vs last month: {v.netChangeRatio==null?'-':Math.round(v.netChangeRatio*100)+'%'}</div>
@@ -54,7 +67,7 @@ export function DashboardPage(){
  <details><summary>View underlying chart data</summary><table><caption>Monthly balance</caption><thead><tr><th>Month</th><th>Balance</th></tr></thead><tbody>{values.map(x=><tr key={x.month}><td>{x.month}</td><td>{fmt(x.amount,currency,locale)}</td></tr>)}</tbody></table></details></Card>
  <Card className="spending-card" title={t('Spending breakdown')}><p className="card-subtitle">Where your money went this month</p><div className="chart" aria-label="Spending category graph">{chartCats.length>0?<ResponsiveContainer width="100%" height="100%"><PieChart><Pie onClick={x=>drill(x.name)} cursor="pointer" data={chartCats} dataKey="value" nameKey="name" innerRadius="64%" outerRadius="91%" paddingAngle={3} stroke="none" startAngle={90} endAngle={-270} isAnimationActive={false}>{chartCats.map(x=><Cell key={x.name} fill={colors[cats.findIndex(c=>c.name===x.name)%colors.length]}/>)}</Pie><Tooltip formatter={(value:number)=>fmt(value,currency,locale)}/></PieChart></ResponsiveContainer>:<div className="empty">No spending yet.</div>}</div><div className="breakdown-total">Total spent <strong>{number(total)}</strong></div><div className="category-list">{cats.map((x,i)=><button className="category-row drill" key={x.name} onClick={()=>drill(x.name)}><span className="category-name"><i className="category-dot" style={{'--cat-color':colors[i%colors.length]} as CSSProperties}/>{alias[x.name]||t(x.name)}</span><strong>{fmt(x.value,currency,locale)}</strong></button>)}</div></Card>
  </div>
- <SnapshotCarousel items={snapshots} currency={currency} locale={locale}/>
+ <details className="card overview-analysis"><summary>More balances and debt</summary><SnapshotCarousel items={snapshots} currency={currency} locale={locale}/></details>
  <Card title={t('Savings goals')}><p className="card-subtitle">Drag to rearrange your view or use the arrows.</p><GoalStack goals={v.goals} currency={currency} locale={locale}/></Card>
  </div>
 }

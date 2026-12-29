@@ -32,7 +32,9 @@ test('review copilot actions and compare financial scenarios',async({page})=>{
 test('compare retrieved passages and restore a personal thread',async({page})=>{
  await page.goto('/');
  await page.getByRole('button',{name:'Explore with sample data'}).click();
+ await page.getByText('More financial analysis',{exact:true}).click();
  await page.locator('.brief-tools a').click();
+ await page.getByText('Assistant tools and documents',{exact:true}).click();
  for(const [name,fee] of [['Amber','twelve'],['Indigo','twenty']]){
   await page.getByRole('button',{name:'Add document'}).click();
   const dialog=page.getByRole('dialog');
@@ -44,13 +46,16 @@ test('compare retrieved passages and restore a personal thread',async({page})=>{
  await page.getByLabel('Clause or topic').fill('prepayment penalty early closure');
  await page.getByRole('button',{name:'Compare excerpts'}).click();
  await expect(page.locator('.tools-rail blockquote')).toHaveCount(2,{timeout:30000});
+ await page.getByText('Chat history and storage',{exact:true}).click();
  page.once('dialog',dialog=>dialog.accept());
  await page.getByLabel('Keep this month’s chats after sign-out').check();
+ await page.getByText('Suggested questions',{exact:true}).click();
  await page.getByRole('button',{name:'Income',exact:true}).click();
- await expect(page.getByText('Source: calculation',{exact:false})).toBeVisible({timeout:15000});
+ await expect(page.getByText('Source: Workspace figures',{exact:false})).toBeVisible({timeout:15000});
  await page.reload();
  await expect(page.locator('.tour-player')).toBeVisible();
  await page.getByRole('link',{name:/Continue where you left off/}).click();
- await expect(page.getByText('Source: calculation',{exact:false})).toBeVisible();
+ await expect(page.getByText('Source: Workspace figures',{exact:false})).toBeVisible();
+ await page.getByText('Chat history and storage',{exact:true}).click();
  await page.getByLabel('Keep this month’s chats after sign-out').uncheck();
 });

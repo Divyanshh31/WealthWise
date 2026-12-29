@@ -62,7 +62,7 @@ export function LandingPage({
   start,
 }: {
   authenticated: boolean;
-  onLogin: () => void;
+  onLogin: (category?: string) => void;
   start: string;
 }) {
   const resume = useLocation().state?.resume as string | undefined;
@@ -86,13 +86,13 @@ export function LandingPage({
     runViewTransition(() => setScene((current) => (current + delta + scenes.length) % scenes.length));
   }
 
-  async function demo() {
+  async function demo(category?: string) {
     if (busy) return;
     setBusy(true);
     setError(undefined);
     try {
       await createSampleWorkspace();
-      runViewTransition(() => onLogin(), 'main h1');
+      runViewTransition(() => onLogin(category), 'main h1');
     } catch (e) {
       setError(e);
     } finally {
@@ -174,16 +174,16 @@ export function LandingPage({
               <i className="launch-dot" aria-hidden="true" />
               Sample workspace
             </span>
-            <h1 aria-label="Track your finances.">
-              <StaggerText lines={[['Track your'], [<em>finances.</em>]]} />
+            <h1 aria-label="Know what you have left after bills.">
+              <StaggerText lines={[['Know what'], ['you have left'], [<em>after bills.</em>]]} />
             </h1>
             <p>
-              Track spending and test loan repayments in a personal or family workspace. Try it with fictional data.
+              Track household spending, budget for EMIs, and see what you have left to save. Try it with fictional data.
             </p>
             <div className="minimal-cta-row">
               {preview && !authenticated ? (
                 <>
-                  <button type="button" className="primary minimal-primary" onClick={demo} disabled={busy}>
+                  <button type="button" className="primary minimal-primary" onClick={() => void demo()} disabled={busy}>
                     {busy ? 'Preparing demo…' : 'Explore with sample data'}
                   </button>
                   <button type="button" className="minimal-secondary" onClick={watch}>
@@ -196,7 +196,7 @@ export function LandingPage({
                 </button>
               ) : (
                 <>
-                  <button type="button" className="primary minimal-primary" onClick={demo} disabled={busy}>
+                  <button type="button" className="primary minimal-primary" onClick={() => void demo()} disabled={busy}>
                     {busy ? 'Preparing demo…' : 'Explore with sample data'}
                     {!busy && <span aria-hidden="true">↗</span>}
                   </button>
@@ -232,6 +232,7 @@ export function LandingPage({
                 ))}
               </div>
               <p>{active.detail}</p>
+              {scene===0&&<button type="button" className="sample-budget-link" disabled={busy} onClick={()=>authenticated?navigate('/transactions',{state:{category:'Food'}}):void demo('Food')}>Food budget at 97% · Review spending</button>}
             </div>
             <figcaption className="poster-controls">
               <button type="button" onClick={() => stepScene(-1)} aria-label="Previous finance example">←</button>
