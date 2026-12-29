@@ -1,7 +1,7 @@
 /* Keep scroll effects small and leave every section readable before it enters. */
 @media (prefers-reduced-motion: no-preference) {
   @supports (animation-timeline: view()) {
-    :root .landing-redesign .poster-backdrop img {
+    :root .landing-redesign .poster-backdrop > img {
       animation: demo-art-depth linear both;
       animation-timeline: view();
       animation-range: exit 0% exit 100%;
@@ -10,12 +10,12 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .poster-stage .poster-backdrop img {
+    .poster-stage .poster-backdrop > img {
       rotate: var(--demo-turn, 0deg);
       transition: rotate 260ms ease-out;
     }
 
-    .poster-stage:not([data-demo-pointer]) .poster-backdrop img { rotate: 0deg; }
+    .poster-stage:not([data-demo-pointer]) .poster-backdrop > img { rotate: 0deg; }
     .pillar-item[data-demo-pointer] {
       background-image: radial-gradient(
         circle at var(--demo-x) var(--demo-y),

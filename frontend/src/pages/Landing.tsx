@@ -220,7 +220,12 @@ export function LandingPage({
 
           <figure className="poster-stage" aria-label="Interactive finance preview">
             <div className="poster-backdrop" aria-hidden="true">
-              <img src="/visual/wealthwise-copper-card.webp" alt="" fetchPriority="high" />
+              <div className="copper-art">
+                <div className="copper-art-ring">
+                  <img src="/visual/wealthwise-copper-card.webp" alt="" />
+                </div>
+                <img className="copper-art-card" src="/visual/wealthwise-copper-card.webp" alt="" fetchPriority="high" />
+              </div>
             </div>
             <div className="finance-scene" data-scene={scene}>
               <span className="scene-kicker">Sample ledger</span>
