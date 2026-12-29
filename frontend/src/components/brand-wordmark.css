@@ -1,0 +1,23 @@
+.brand-wordmark {
+  display: inline-block;
+  position: relative;
+  white-space: nowrap;
+}
+
+.brand-wordmark-effect {
+  position: absolute;
+  inset: -5px -3px -5px 0;
+  opacity: 0;
+}
+
+.brand-wordmark:has(.brand-wordmark-effect):hover .brand-wordmark-label {
+  opacity: 0;
+}
+
+.brand-wordmark:hover .brand-wordmark-effect {
+  opacity: 1;
+}
+
+.brand-wordmark-effect .tech-text {
+  display: block;
+}

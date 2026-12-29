@@ -1,3 +1,4 @@
+import { BrandWordmark } from '../components/BrandWordmark';
 import { type MouseEvent, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { ProductTour } from '../components/ProductTour';
@@ -118,7 +119,7 @@ export function LandingPage({
       <header className="minimal-header">
         <Link className="brand minimal-brand" to="/" aria-label="WealthWise AI home">
           <BrandMark />
-          <span className="brand-name">WealthWise AI</span>
+          <span className="brand-name"><BrandWordmark /></span>
         </Link>
         <div
           className="homepage-menu"
