@@ -1,5 +1,5 @@
 /* Shared editorial visual layer — brings the landing page's minimal poster concept,
-   serif/sans contrast, docked frosted glass header, dark palette (#191919 / #750E21 /
+   serif/sans contrast, transparent workspace header, dark palette (#191919 / #750E21 /
    #E3651D / #BED754), and native motion across Auth, Dashboard, Records, Assistant, and Studio. */
 
 :root {
@@ -8,74 +8,40 @@
   --editorial-radius-sm: 10px;
 }
 
-/* Workspace glass. Keep the blur on the header, with an opaque fallback. */
+/* The workspace header shares the page background. Only controls have a surface. */
 .workspace .topbar {
-  --glass-base: #f7faf2;
-  --glass-haze: #b6deda62;
-  --glass-highlight: #ffffffa3;
-  --glass-rim: #7a9c9460;
-  --glass-control: #ffffff66;
-  --glass-hover: #e9f7f2cf;
-  --glass-shadow: #1f433628;
   position: relative;
   z-index: 30;
   width: 100%;
   min-height: 74px;
   padding: 12px clamp(16px, 3vw, 40px);
   border: 0;
-  border-bottom: 1px solid var(--glass-rim);
   border-radius: 0;
-  background: var(--glass-base);
-  box-shadow: inset 0 1px var(--glass-highlight), 0 8px 24px var(--glass-shadow);
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
-html[data-theme='dark'] .workspace .topbar {
-  --glass-base: #241d26;
-  --glass-haze: #a255694a;
-  --glass-highlight: #fee4f544;
-  --glass-rim: #f2b5c34d;
-  --glass-control: #f4cde11a;
-  --glass-hover: #613646dd;
-  --glass-shadow: #10071066;
-}
-
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .workspace .topbar {
-    background:
-      radial-gradient(ellipse at 15% 0%, var(--glass-haze), transparent 55%),
-      linear-gradient(180deg, var(--glass-highlight), transparent 50%),
-      color-mix(in srgb, var(--glass-base) 68%, transparent);
-    backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
-  }
+.workspace .topbar-left .workspace-switch {
+  border-left: 0;
+  padding-left: 0;
 }
 
 .workspace .topbar :is(.drawer-trigger, .icon, select, .month-trigger, .avatar) {
-  background: var(--glass-control);
-  border: 1px solid var(--glass-rim);
+  background: var(--card);
+  border: 1px solid var(--line);
   color: var(--text);
-  box-shadow: inset 0 1px var(--glass-highlight);
+  box-shadow: none;
 }
+
 .workspace .topbar :is(.drawer-trigger, .icon, select, .month-trigger, .avatar):is(:hover, [aria-expanded="true"]) {
-  background: var(--glass-hover);
+  background: var(--field);
 }
+
 .workspace .topbar :is(button, select):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 3px;
-}
-
-@media (min-width: 1100px) {
-  .workspace .topbar { position: sticky; top: 0; }
-  html:has(.workspace .topbar) { scroll-padding-top: 100px; }
-}
-
-@media (forced-colors: active) {
-  .workspace .topbar {
-    background: Canvas;
-    border-color: CanvasText;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
 }
 
 /* Unique brand-mark view-transition anchors (never inside .drawer-brand or footer) */
