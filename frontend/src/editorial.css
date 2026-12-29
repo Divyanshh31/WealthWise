@@ -672,3 +672,21 @@ html[data-theme='dark'] .command-hint kbd {
   z-index: 31;
 }
 .top-drawer[data-hover='true'] .drawer-body { max-height: calc(100dvh - 96px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .top-drawer[data-hover='true']:not([data-leaving='true']) .drawer-body,
+  :root body .month-popover,
+  :root .workspace .avatar-fan {
+    animation: quick-dropdown-in 140ms cubic-bezier(.2,.75,.25,1) both;
+  }
+
+  .top-drawer[data-hover='true'] :is(.drawer-layer, .drawer-group),
+  .workspace .avatar-fan button {
+    animation: none;
+  }
+
+  @keyframes quick-dropdown-in {
+    from { opacity: .78; transform: translateY(-7px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}

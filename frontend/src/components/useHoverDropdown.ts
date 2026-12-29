@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react';
 
 type OpenMethod = 'hover' | 'click' | null;
 
-/** A short delay avoids accidental opens and lets the pointer cross into a popup. */
+/** Open on entry and give the pointer time to cross into the popup. */
 export function useHoverDropdown() {
   const [method, setMethod] = useState<OpenMethod>(null);
   const timer = useRef<number>();
@@ -21,7 +21,7 @@ export function useHoverDropdown() {
   function hover(event: PointerEvent) {
     if (event.pointerType !== 'mouse' || !matchMedia('(hover: hover) and (pointer: fine)').matches) return;
     cancel();
-    if (!method) timer.current = window.setTimeout(() => setMethod(current => current ?? 'hover'), 160);
+    if (!method) setMethod(current => current ?? 'hover');
   }
 
   function leave(event: PointerEvent) {
@@ -29,7 +29,7 @@ export function useHoverDropdown() {
     cancel();
     if (method === 'hover') timer.current = window.setTimeout(() => {
       setMethod(current => current === 'hover' ? null : current);
-    }, 280);
+    }, 200);
   }
 
   useEffect(() => {
