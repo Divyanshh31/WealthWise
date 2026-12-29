@@ -172,22 +172,22 @@ export function LandingPage({
           <div className="minimal-hero-copy">
             <span className="launch-eyebrow">
               <i className="launch-dot" aria-hidden="true" />
-              Launching soon · Early preview
+              Sample workspace
             </span>
             <h1 aria-label="Track your finances.">
               <StaggerText lines={[['Track your'], [<em>finances.</em>]]} />
             </h1>
             <p>
-              Track spending, test loan repayments, and review answers with citations in your personal or family workspace.
+              Track spending and test loan repayments in a personal or family workspace. Try it with fictional data.
             </p>
             <div className="minimal-cta-row">
               {preview && !authenticated ? (
                 <>
-                  <button type="button" className="primary minimal-primary" onClick={watch}>
-                    Watch the tour <span aria-hidden="true">↗</span>
-                  </button>
-                  <button type="button" className="minimal-secondary" onClick={demo} disabled={busy}>
+                  <button type="button" className="primary minimal-primary" onClick={demo} disabled={busy}>
                     {busy ? 'Preparing demo…' : 'Explore with sample data'}
+                  </button>
+                  <button type="button" className="minimal-secondary" onClick={watch}>
+                    Watch the tour <span aria-hidden="true">↗</span>
                   </button>
                 </>
               ) : authenticated ? (

@@ -690,3 +690,101 @@ html[data-theme='dark'] .command-hint kbd {
     to { opacity: 1; transform: translateY(0); }
   }
 }
+
+/* Shared finance surfaces. Keep brand tints on accents and reserve status colors for feedback. */
+body:has(.workspace) {
+  --canvas: #f7f3ee;
+  --card: #fffaf5;
+  --field: #f3ebe5;
+  --text: #352923;
+  --muted: #68564d;
+  --line: #ded0c7;
+  --blue: #7b3441;
+  --chart-ink: #7b3441;
+  --chart-fill: #ca947f;
+  --hero: linear-gradient(145deg, #f4e3d9, #fff8f1);
+  background: var(--canvas);
+}
+html[data-theme='dark'] body:has(.workspace) {
+  --canvas: #1b1718;
+  --card: #261f21;
+  --field: #31272a;
+  --text: #fff3ea;
+  --muted: #d3bdb4;
+  --line: #57444a;
+  --blue: #f4b599;
+  --chart-ink: #f4b599;
+  --chart-fill: #a85f4f;
+  --hero: linear-gradient(145deg, #39282e, #271e22);
+  background: var(--canvas);
+}
+body:has(.workspace) .curl-field { opacity: .14; }
+body:has(.workspace) .primary {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: var(--card);
+  box-shadow: none;
+}
+body:has(.workspace) .primary:hover:not(:disabled) { filter: brightness(.92); }
+.workspace .page-title h1 { font-family: inherit; font-style: normal; font-weight: 800; }
+.workspace .page-title .section-emblem {
+  background: var(--field);
+  border-color: var(--line);
+  color: var(--blue);
+  box-shadow: none;
+}
+body .workspace .card.hero {
+  background: var(--hero);
+  color: var(--text);
+  border-color: var(--line);
+  box-shadow: none;
+}
+body .workspace .card.hero :is(h2, p, small, .balance-meta) { color: var(--text); }
+.workspace .card.hero h2 { font-size: clamp(1.8rem, 4vw, 3.4rem); overflow-wrap: anywhere; }
+.workspace .card.hero .balance-label { color: var(--muted); }
+.workspace .dashboard-stack .notice { border-left-color: #bc7630; }
+.workspace .overview-summary {
+  display: grid;
+  grid-template-columns: 1.2fr repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 1.4vw, 18px);
+}
+.workspace .overview-summary .card { margin: 0; padding: clamp(12px, 2vw, 24px); }
+.workspace .overview-summary h2 { font-size: .94rem; }
+.workspace .overview-summary strong { font-size: clamp(1rem, 2.5vw, 2rem); font-variant-numeric: tabular-nums; }
+.workspace .overview-summary p { margin: 8px 0 0; }
+.workspace .overview-summary .overview-summary-primary { background: var(--field); border-color: var(--line); }
+.workspace .overview-analysis summary { cursor: pointer; }
+.workspace .overview-analysis .brief { margin-top: 16px; }
+.workspace-desktop-display { display: flex; gap: inherit; align-items: center; }
+.workspace .avatar-fan .mobile-display-trigger { display: none; }
+.workspace-display-settings { padding-bottom: 10px; }
+
+@media (max-width: 850px) {
+  .workspace .topbar { display: grid; grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  .workspace .topbar .topbar-left { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .workspace .topbar .workspace-label,
+  .workspace .topbar .topbar-brand small,
+  .workspace-desktop-display,
+  .workspace .orb { display: none; }
+  .workspace .topbar .actions { justify-content: flex-end; }
+  .workspace .avatar-fan .mobile-display-trigger { display: flex; }
+  .workspace .overview-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace .overview-summary-primary { grid-column: 1 / -1; }
+}
+
+.hide-values .workspace .overview-summary strong { filter: blur(8px); }
+
+/* Keep the light and dark layouts on the same surface and accent rules. */
+html[data-theme] .workspace .page-title .section-emblem {
+  background: var(--field);
+  border-color: var(--line);
+  color: var(--blue);
+  box-shadow: none;
+}
+.workspace .page-title h1,
+.workspace .overview-summary :is(h2, strong) { color: var(--text); }
+.workspace .overview-summary .card h2::before { background: var(--blue); }
+.workspace .overview-summary-primary strong { color: var(--blue); }
+@media (min-width: 360px) and (max-width: 850px) {
+  :root .workspace .topbar-left .workspace-switch { grid-column: auto; }
+}

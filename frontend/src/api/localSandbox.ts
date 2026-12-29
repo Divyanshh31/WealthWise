@@ -157,6 +157,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     const payment = Number(l.data.payment) || (rate > 0 ? (principal * rate) / (1 - Math.pow(1 + rate, -months)) : principal / months);
     return {
       name: String(l.data.name || 'Debt'),
+      monthlyPaymentInr: payment,
       amount: mkMoney(principal, currency),
       payment: mkMoney(payment, currency),
       date: String(l.data.date || `${month}-28`),
@@ -199,6 +200,8 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
   return {
     displayCurrency: currency,
     combinedAvailable: true,
+    incomeInr: computeTotals(txs.filter(row => row.data.currency === 'INR'), month, 'INR').income,
+    expensesInr: computeTotals(txs.filter(row => row.data.currency === 'INR'), month, 'INR').expenses,
     transactionAmounts: Object.fromEntries(txs.map(row => [row.id, mkMoney(row.data.amount, currency)])),
     selected,
     previous,
@@ -362,7 +365,40 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
     return ok(undefined, 204);
   }
 
-  if (path === '/api/workspace') return ok({ documents: [] });
+  if (path === '/api/v1/notifications/preferences') {
+    const key = 'ww-sb-notification-prefs:' + user.id;
+    const defaults = { due: false, budget: false, goal: false, sendTime: '09:00', timezone: 'Asia/Kolkata' };
+    if (method === 'GET') return ok(readJson(key, defaults));
+    if (method === 'PUT') {
+      writeJson(key, {
+        due: body.due === true,
+        budget: body.budget === true,
+        goal: body.goal === true,
+        sendTime: typeof body.sendTime === 'string' ? body.sendTime : defaults.sendTime,
+        timezone: typeof body.timezone === 'string' ? body.timezone : defaults.timezone,
+      });
+      return ok(undefined, 204);
+    }
+  }
+
+  if (path === '/api/workspace') {
+    const txs = (getStore(user.id).transactions || []) as Row<Transaction>[];
+    const month = url.searchParams.get('month') || monthKey(new Date());
+    const history = txs.filter(({ data }) => {
+      const date = data.date.slice(0, 7);
+      return data.kind === 'EXPENSE' && date >= shiftMonth(month, -5) && date <= month;
+    });
+    const insights = [...new Set(history.map(row => row.data.currency))].map(currency => {
+      const rows = history.filter(row => row.data.currency === currency);
+      return {
+        currency, month: shiftMonth(month, 1),
+        forecast: rows.reduce((sum, row) => sum + row.data.amount, 0) / 6,
+        observed: new Set(rows.map(row => row.data.date.slice(0, 7))).size,
+        flags: [],
+      };
+    });
+    return ok({ documents: [], insights });
+  }
 
   if (path === '/api/v1/dashboard') {
     const month = url.searchParams.get('month') || monthKey(new Date());

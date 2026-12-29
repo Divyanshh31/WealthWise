@@ -22,7 +22,7 @@ const controls:[keyof Plan,string,number,number][]=[
 export function Twin({w}:Props){
  const {t}=useTranslation();
  const d=w.dashboard as any;
- const start:Plan={income:d.incomeInr.amount??0,expenses:d.expensesInr.amount??0,payments:d.debts.reduce((s:number,x:{monthlyPaymentInr:number})=>s+x.monthlyPaymentInr,0),balance:d.displayCurrency==='INR'?d.selected.balance.amount??0:0,years:10,invest:0,rate:8,loan:0,apr:9,term:60,cost:0,loss:0,duration:0,raise:0};
+ const start:Plan={income:d.incomeInr?.amount??0,expenses:d.expensesInr?.amount??0,payments:d.debts.reduce((s:number,x:{monthlyPaymentInr:number})=>s+(x.monthlyPaymentInr??0),0),balance:d.displayCurrency==='INR'?d.selected.balance.amount??0:0,years:10,invest:0,rate:8,loan:0,apr:9,term:60,cost:0,loss:0,duration:0,raise:0};
  const [p,set]=useState(start),[name,title]=useState('My plan');
  const [saved,save]=useStored<{name:string;plan:Plan}[]>(vault(w,'twin:'+w.month),[]);
  const [compare,select]=useState(-1);

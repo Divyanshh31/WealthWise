@@ -1,5 +1,5 @@
 import { BrandWordmark } from '../components/BrandWordmark';
-import {useEffect,useState,useMemo,useRef} from 'react';
+import {Component,useEffect,useState,useMemo,useRef,type ReactNode} from 'react';
 import {Desk,Commands} from '../components/Desk';
 import {Studio} from '../components/Studio';
 import {Brief} from '../components/Brief';
@@ -59,6 +59,18 @@ function TopDrawer({suffix,onClose,dropdown}:{suffix:string;onClose:(restore:boo
 }
 export type Workspace={account:Account;family:Family;scope:Scope;month:string;period:number;dashboard:Awaited<ReturnType<typeof dashboard>>;refresh:()=>void};
 export const useWorkspace=()=>useOutletContext<Workspace>();
+class WorkspacePageBoundary extends Component<{children:ReactNode}, {failed:boolean}> {
+ state={failed:false};
+ static getDerivedStateFromError(){return {failed:true}}
+ render(){
+  if(!this.state.failed)return this.props.children;
+  return <section className="card workspace-page-error" role="alert">
+   <h2>This page could not load</h2>
+   <p>Try again, or open another page from the workspace menu.</p>
+   <button className="primary" onClick={()=>this.setState({failed:false})}>Try again</button>
+  </section>;
+ }
+}
 export function Layout(){
  const {t,i18n}=useTranslation(),qc=useQueryClient(),location=useLocation(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
  const scope:Scope=search.get('scope')==='family'?'family':'personal',month=search.get('month')||new Date().toISOString().slice(0,7),period=Number(search.get('period')||6);
@@ -68,6 +80,7 @@ export function Layout(){
  const notices=useQuery({queryKey:['notifications'],queryFn:()=>api<Notice[]>('/api/v1/notifications')});
  const [bell,setBell]=useState(false),[palette,setPalette]=useState(false),[query,setQuery]=useState(''),[offline,setOffline]=useState(!navigator.onLine),[warning,setWarning]=useState(false);
  const avatarMenu=useHoverDropdown(),drawer=useHoverDropdown(),avatarOpen=avatarMenu.open,drawerOpen=drawer.open;
+ const [displayOpen,setDisplayOpen]=useState(false);
  const avatarRef=useRef<HTMLDivElement>(null),avatarButton=useRef<HTMLButtonElement>(null),menuButton=useRef<HTMLButtonElement>(null);
  const toast=useToast();function switchParam(k:string,v:string){const n=new URLSearchParams(search);n.set(k,v);setSearch(n)}
  function refresh(){void qc.invalidateQueries()}
@@ -83,26 +96,32 @@ export function Layout(){
  const page=location.pathname.slice(1);
  const workspace={account:user.data,family:fam.data,scope,month,period,dashboard:dash.data,refresh} satisfies Workspace;
  const pageName=t(links.find(x=>location.pathname.endsWith('/'+x[0]))?.[1]||'Overview'),initials=user.data.email.slice(0,2).toUpperCase();
+ const displaySettings=<>
+  <select aria-label="Language" value={user.data.language} onChange={e=>void prefs(e.target.value,user.data!.currency)}>{locales.map((l,i)=><option key={l} value={l}>{languageNames[i]}</option>)}</select>
+  <select aria-label="Currency" value={user.data.currency} onChange={e=>void prefs(user.data!.language,e.target.value)}>{['INR','USD','EUR','GBP','JPY','AED','CAD','AUD'].map(x=><option key={x}>{x}</option>)}</select>
+  <ThemeToggle/>
+ </>;
  const jump=(p:string)=>{runViewTransition(()=>navigate('/'+p+suffix),'main h1');avatarMenu.close()};
  return <div className="shell"><a className="skip" href="#main">Skip to content</a>
  <div className="workspace"><header className="topbar"><div className="topbar-left"><button className="brand topbar-brand topbar-home" aria-label="WealthWise AI home PERSONAL INTELLIGENCE" onClick={()=>runViewTransition(()=>navigate('/'),'main h1')}><BrandMark/><span className="brand-name"><BrandWordmark /><small>HOME PERSONAL INTELLIGENCE</small></span></button><button ref={menuButton} className="drawer-trigger" type="button" aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog" {...drawer.triggerHover} onClick={()=>{drawer.toggle();avatarMenu.close()}}><NavIcon name="menu"/><span>Menu</span><span className="drawer-trigger-chev" aria-hidden="true">⌄</span></button>
  <div className="workspace-switch"><span className="workspace-label">WORKSPACE</span><select aria-label="Workspace" value={scope} onChange={e=>switchParam('scope',e.target.value)}><option value="personal">{t('Personal')}</option>{fam.data.accepted&&<option value="family">{fam.data.label||t('Family')}</option>}</select></div></div>
- <div className="actions"><button className="icon" aria-label="Search commands" onClick={()=>setPalette(true)}><NavIcon name="search"/></button><MonthPicker value={month} locale={user.data.language} onChange={v=>switchParam('month',v)}/><select aria-label="Language" value={user.data.language} onChange={e=>void prefs(e.target.value,user.data!.currency)}>{locales.map((l,i)=><option key={l} value={l}>{languageNames[i]}</option>)}</select><select aria-label="Currency" value={user.data.currency} onChange={e=>void prefs(user.data!.language,e.target.value)}>{['INR','USD','EUR','GBP','JPY','AED','CAD','AUD'].map(x=><option key={x}>{x}</option>)}</select>
- <ThemeToggle/>
+ <div className="actions"><button className="icon" aria-label="Search commands" onClick={()=>setPalette(true)}><NavIcon name="search"/></button><MonthPicker value={month} locale={user.data.language} onChange={v=>switchParam('month',v)}/><div className="workspace-desktop-display">{displaySettings}</div>
  <button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}><NavIcon name="bell"/>{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button>
- <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} {...avatarMenu.triggerHover} onClick={avatarMenu.toggle}>{initials}</button>{avatarOpen&&<div className="avatar-fan" {...avatarMenu.popupHover}><small>{user.data.email}</small><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{avatarMenu.close();void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
+ <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} {...avatarMenu.triggerHover} onClick={avatarMenu.toggle}>{initials}</button>{avatarOpen&&<div className="avatar-fan" {...avatarMenu.popupHover}><small>{user.data.email}</small><button className="mobile-display-trigger" onClick={()=>{avatarMenu.close();setDisplayOpen(true)}}><span className="fan-dot"><NavIcon name="settings"/></span>Display preferences</button><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{avatarMenu.close();void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
  {offline&&<div role="status" className="notice">Offline - current session view only; new transactions may be queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}
  <main id="main" tabIndex={-1}><div key={'title-'+page} className="page-title"><div className="section-emblem"><NavIcon name={page}/></div><div><span className="eyebrow">{t('Workspace')} / {t(scope==='personal'?'Personal':'Family')} / {pageName}</span><h1><DecodeText text={pageName}/></h1><p>{scope==='family'?fam.data.label:'Your personal finance workspace'}</p></div><div className="date-badge"><span className="live-dot"/>{isSandboxActive()?'Browser preview':'Local session'}</div></div>
  <Desk key={scope+month+fam.data.me} w={workspace} page={page} links={links} suffix={suffix}/>
- <RouteReveal key={location.pathname}>
-  {page!=='transactions'&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
+ <WorkspacePageBoundary key={location.pathname}><RouteReveal key={location.pathname}>
+  {!['overview','transactions'].includes(page)&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
   {!['overview','transactions'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
   <Outlet context={workspace}/>
+  {page==='overview'&&<details className="card overview-analysis"><summary>More financial analysis</summary><Brief key={'overview-brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/></details>}
   {page==='transactions'&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
   {['overview','transactions'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
 
- </RouteReveal></main>
+ </RouteReveal></WorkspacePageBoundary></main>
  </div>{drawerOpen&&<TopDrawer suffix={suffix} dropdown={drawer} onClose={restore=>{drawer.close();requestAnimationFrame(()=>{if(restore)menuButton.current?.focus();else document.getElementById('main')?.focus()})}}/>}
+ {displayOpen&&<Dialog title="Display preferences" onClose={()=>{setDisplayOpen(false);requestAnimationFrame(()=>avatarButton.current?.focus())}}><div className="actions workspace-display-settings">{displaySettings}</div></Dialog>}
  {bell&&<Dialog title="Notifications" onClose={()=>setBell(false)}>{(notices.data||[]).map(n=><article key={n.id} className="notice"><strong>{n.subject}</strong><p>{n.body}</p>{!n.read_at&&<button onClick={async()=>{await api('/api/v1/notifications/'+n.id+'/read','PATCH');refresh();toast('Notification marked as read')}}>Mark read</button>}</article>)}{!notices.data?.length&&<p>No notifications</p>}</Dialog>}
  {palette&&<Dialog title="Command palette" onClose={()=>{setPalette(false);setQuery('')}}><div className="command-search"><NavIcon name="search"/><input aria-label="Search commands" placeholder="Search actions, pages, or transactions…" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/></div><Commands page={page} w={workspace} links={links} suffix={suffix} query={query} close={()=>{setPalette(false);setQuery('')}}/><div className="command-footer"><span className="command-hint"><kbd>Enter</kbd> open <span aria-hidden="true">·</span> <kbd>Esc</kbd> close</span><button className="command-signout" onClick={()=>{setPalette(false);setQuery('');void logout()}}><NavIcon name="logout"/>Sign out account</button></div></Dialog>}</div>
 }
