@@ -1432,6 +1432,7 @@ html[data-theme='dark'] .landing-redesign .homepage-reveal-footer {
     height: auto;
     aspect-ratio: 1150 / 1137;
     margin-inline: auto;
+    perspective: 1050px;
     filter: drop-shadow(0 18px 14px #2c0a1655);
   }
   .poster-backdrop .copper-art img { filter: none; object-fit: fill; }
@@ -1451,5 +1452,6 @@ html[data-theme='dark'] .landing-redesign .homepage-reveal-footer {
 }
 
 @keyframes copper-ring-turn {
-  to { transform: rotate(1turn); }
+  from { transform: rotateX(0turn); }
+  to { transform: rotateX(1turn); }
 }
