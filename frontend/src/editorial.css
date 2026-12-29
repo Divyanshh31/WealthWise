@@ -8,31 +8,73 @@
   --editorial-radius-sm: 10px;
 }
 
-/* 1. Docked full-width frosted glassmorphism topbar (matches .minimal-header) */
-.topbar {
+/* Workspace glass. Keep the blur on the header, with an opaque fallback. */
+.workspace .topbar {
+  --glass-base: #f7faf2;
+  --glass-haze: #b6deda62;
+  --glass-highlight: #ffffffa3;
+  --glass-rim: #7a9c9460;
+  --glass-control: #ffffff66;
+  --glass-hover: #e9f7f2cf;
+  --glass-shadow: #1f433628;
   position: relative;
   z-index: 30;
   width: 100%;
   min-height: 74px;
   padding: 12px clamp(16px, 3vw, 40px);
-  border-radius: 0;
-  background: color-mix(in srgb, var(--card) 72%, transparent);
-  backdrop-filter: blur(16px) saturate(140%);
-  -webkit-backdrop-filter: blur(16px) saturate(140%);
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, #ffffff 60%, var(--line));
-  box-shadow: 0 6px 24px -16px rgba(35, 61, 58, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.5);
+  border-bottom: 1px solid var(--glass-rim);
+  border-radius: 0;
+  background: var(--glass-base);
+  box-shadow: inset 0 1px var(--glass-highlight), 0 8px 24px var(--glass-shadow);
 }
 
-html[data-theme='dark'] .topbar {
-  background: color-mix(in srgb, #191919 72%, transparent);
-  border-bottom-color: color-mix(in srgb, #bed754 18%, rgba(255, 255, 255, 0.12));
-  box-shadow: 0 8px 28px -16px rgba(0, 0, 0, 0.6), inset 0 -1px 0 rgba(245, 242, 235, 0.08);
+html[data-theme='dark'] .workspace .topbar {
+  --glass-base: #241d26;
+  --glass-haze: #a255694a;
+  --glass-highlight: #fee4f544;
+  --glass-rim: #f2b5c34d;
+  --glass-control: #f4cde11a;
+  --glass-hover: #613646dd;
+  --glass-shadow: #10071066;
 }
 
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .topbar {
-    background: var(--card);
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .workspace .topbar {
+    background:
+      radial-gradient(ellipse at 15% 0%, var(--glass-haze), transparent 55%),
+      linear-gradient(180deg, var(--glass-highlight), transparent 50%),
+      color-mix(in srgb, var(--glass-base) 68%, transparent);
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+  }
+}
+
+.workspace .topbar :is(.drawer-trigger, .icon, select, .month-trigger, .avatar) {
+  background: var(--glass-control);
+  border: 1px solid var(--glass-rim);
+  color: var(--text);
+  box-shadow: inset 0 1px var(--glass-highlight);
+}
+.workspace .topbar :is(.drawer-trigger, .icon, select, .month-trigger, .avatar):is(:hover, [aria-expanded="true"]) {
+  background: var(--glass-hover);
+}
+.workspace .topbar :is(button, select):focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+@media (min-width: 1100px) {
+  .workspace .topbar { position: sticky; top: 0; }
+  html:has(.workspace .topbar) { scroll-padding-top: 100px; }
+}
+
+@media (forced-colors: active) {
+  .workspace .topbar {
+    background: Canvas;
+    border-color: CanvasText;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
   }
 }
 
