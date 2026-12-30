@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 
-type SceneModule = { mountCopperScene: (canvas: HTMLCanvasElement) => (() => void) | null };
+type SceneModule = { mountCopperScene: (canvas: HTMLCanvasElement) => Promise<(() => void) | null> };
 
 export function CopperArt() {
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -21,7 +21,12 @@ export function CopperArt() {
         const src = '/visual/copper-scene.js';
         const module = await import(/* @vite-ignore */ src) as SceneModule;
         if (!active || reduce.matches) return;
-        stop = module.mountCopperScene(surface!);
+        const cleanup = await module.mountCopperScene(surface!);
+        if (!active || reduce.matches) {
+          cleanup?.();
+          return;
+        }
+        stop = cleanup;
         if (stop) setReady(true);
       } catch {
         // Keep the original image visible if WebGL or the scene is unavailable.

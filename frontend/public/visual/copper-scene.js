@@ -3,40 +3,66 @@ import * as THREE from './three.module.min.js';
 const TAU = Math.PI * 2;
 const TURN_SECONDS = 24;
 
-function roundedRect(width, height, radius) {
-  const left = -width / 2, bottom = -height / 2;
-  const right = left + width, top = bottom + height;
-  const shape = new THREE.Shape();
-  shape.moveTo(left + radius, bottom);
-  shape.lineTo(right - radius, bottom);
-  shape.quadraticCurveTo(right, bottom, right, bottom + radius);
-  shape.lineTo(right, top - radius);
-  shape.quadraticCurveTo(right, top, right - radius, top);
-  shape.lineTo(left + radius, top);
-  shape.quadraticCurveTo(left, top, left, top - radius);
-  shape.lineTo(left, bottom + radius);
-  shape.quadraticCurveTo(left, bottom, left + radius, bottom);
-  return shape;
-}
+const ART_WIDTH = 1150;
+const ART_HEIGHT = 1137;
+const ART_SCALE = 3.25 / ART_WIDTH;
 
-function centeredExtrusion(shape, depth, bevel, curveSegments = 20) {
+// Outlines sampled from the alpha channel of wealthwise-copper-card.webp.
+const outlines = [
+  [
+    [70, 777], [52, 758], [35, 729], [24, 700], [14, 660], [7, 603],
+    [7, 554], [17, 477], [45, 388], [90, 300], [117, 260], [151, 218],
+    [224, 148], [302, 94], [351, 68], [399, 47], [447, 31], [489, 21],
+    [569, 11], [620, 11], [664, 15], [747, 35], [790, 53], [830, 76],
+    [857, 97], [879, 119], [888, 141], [892, 162], [841, 233], [835, 233],
+    [808, 217], [775, 203], [721, 189], [685, 185], [637, 185], [569, 193],
+    [488, 213], [400, 247], [311, 297], [255, 338], [207, 383], [181, 414],
+    [150, 460], [127, 507], [111, 564], [107, 604], [108, 636], [118, 688],
+    [140, 741], [136, 746], [109, 760],
+  ],
+  [
+    [520, 1133], [442, 1126], [358, 1108], [303, 1087], [238, 1049], [197, 1016],
+    [162, 981], [119, 927], [91, 882], [78, 855], [69, 831], [70, 815],
+    [78, 807], [119, 784], [149, 770], [163, 768], [192, 807], [241, 858],
+    [271, 884], [309, 910], [359, 936], [403, 952], [430, 959], [489, 967],
+    [575, 964], [656, 946], [736, 915], [811, 872], [875, 822], [931, 763],
+    [963, 715], [980, 677], [988, 649], [994, 604], [993, 554], [986, 505],
+    [972, 451], [954, 404], [929, 356], [912, 329], [872, 279], [875, 268],
+    [916, 199], [976, 196], [982, 199], [1017, 237], [1070, 316], [1105, 390],
+    [1131, 474], [1144, 565], [1143, 648], [1128, 733], [1102, 805], [1060, 879],
+    [1001, 950], [940, 1004], [860, 1056], [763, 1099], [691, 1119], [609, 1131],
+  ],
+  [
+    [370, 875], [348, 868], [333, 852], [247, 673], [171, 501], [171, 478],
+    [180, 460], [193, 445], [210, 435], [458, 348], [770, 243], [785, 242],
+    [797, 247], [810, 261], [975, 594], [979, 615], [973, 631], [957, 647],
+    [941, 654], [438, 853], [388, 872],
+  ],
+];
+
+function texturedExtrusion(outline, depth, bevel) {
+  const shape = new THREE.Shape();
+  const x = pixel => (pixel - ART_WIDTH / 2) * ART_SCALE;
+  const y = pixel => (ART_HEIGHT / 2 - pixel) * ART_SCALE;
+  const [[startX, startY], ...points] = outline;
+  shape.moveTo(x(startX), y(startY));
+  for (const [px, py] of points) shape.lineTo(x(px), y(py));
+  shape.closePath();
   const geometry = new THREE.ExtrudeGeometry(shape, {
     depth, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel,
-    bevelSegments: 4, curveSegments, steps: 1,
+    bevelSegments: 3, steps: 1,
   });
   geometry.translate(0, 0, -depth / 2);
+  const coordinates = geometry.getAttribute('position');
+  const uv = geometry.getAttribute('uv');
+  for (const group of geometry.groups) {
+    if (group.materialIndex !== 0) continue;
+    for (let i = group.start; i < group.start + group.count; i++) {
+      uv.setXY(i, .5 + coordinates.getX(i) / (ART_WIDTH * ART_SCALE),
+        .5 + coordinates.getY(i) / (ART_HEIGHT * ART_SCALE));
+    }
+  }
   return geometry;
-}
-
-function copperSegment(start, end) {
-  const inner = 1.32, outer = 1.55;
-  const arc = new THREE.Shape();
-  arc.moveTo(Math.cos(start) * outer, Math.sin(start) * outer);
-  arc.absarc(0, 0, outer, start, end, false);
-  arc.lineTo(Math.cos(end) * inner, Math.sin(end) * inner);
-  arc.absarc(0, 0, inner, end, start, true);
-  arc.closePath();
-  return centeredExtrusion(arc, .24, .033, 64);
 }
 
 function studioEnvironment(renderer) {
@@ -69,31 +95,21 @@ function studioEnvironment(renderer) {
   return environment;
 }
 
-function makeMark() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-  ctx.font = '600 94px system-ui, sans-serif';
-  ctx.fillStyle = '#e4ab80';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('₹', 64, 68);
-  const texture = new THREE.CanvasTexture(canvas);
+export async function mountCopperScene(canvas) {
+  const texture = await new THREE.TextureLoader().loadAsync('/visual/wealthwise-copper-card.webp');
   texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-export function mountCopperScene(canvas) {
+  texture.anisotropy = 4;
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'low-power' });
   } catch {
+    texture.dispose();
     return null;
   }
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(31, 1, .1, 30);
-  camera.position.z = 6.55;
+  camera.position.z = 6.3;
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.6));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -109,74 +125,28 @@ export function mountCopperScene(canvas) {
   fill.position.set(3, -1, -4);
   scene.add(fill, new THREE.AmbientLight('#d1b2bb', .85));
 
-  // Both pieces share this pivot. The card's corners fit inside the inner radius.
   const pivot = new THREE.Group();
-  const assembly = new THREE.Group();
-  assembly.rotation.z = .31;
-  pivot.add(assembly);
   scene.add(pivot);
-  const copper = new THREE.MeshPhysicalMaterial({
-    color: '#e49a72', metalness: .91, roughness: .24,
-    clearcoat: .32, clearcoatRoughness: .26, envMapIntensity: 1.22,
+  const photo = new THREE.MeshBasicMaterial({
+    map: texture, toneMapped: false, alphaTest: .12,
   });
-  for (const start of [-.83, Math.PI - .83]) {
-    assembly.add(new THREE.Mesh(copperSegment(start, start + Math.PI - .13), copper));
+  const copper = new THREE.MeshPhysicalMaterial({
+    color: '#a86144', metalness: .80, roughness: .33,
+    clearcoat: .28, clearcoatRoughness: .30,
+  });
+  const cardEdge = new THREE.MeshPhysicalMaterial({
+    color: '#5b2b30', metalness: .50, roughness: .34,
+  });
+  for (const outline of outlines.slice(0, 2)) {
+    pivot.add(new THREE.Mesh(texturedExtrusion(outline, .16, .009), [photo, copper]));
   }
-
-  const card = new THREE.Mesh(
-    centeredExtrusion(roundedRect(2.02, 1.28, .095), .086, .024),
-    new THREE.MeshPhysicalMaterial({
-      color: '#3c1d2b', metalness: .56, roughness: .36,
-      clearcoat: .29, clearcoatRoughness: .31,
-    })
-  );
-  assembly.add(card);
-  const edge = new THREE.Mesh(
-    centeredExtrusion(roundedRect(2.035, 1.295, .095), .025, .012),
-    copper
-  );
-  assembly.add(edge);
-
-  const chip = new THREE.Group();
-  chip.position.set(-.62, .05, .073);
-  const chipGold = new THREE.MeshPhysicalMaterial({ color: '#f1bc79', metalness: .7, roughness: .3 });
-  const chipBase = new THREE.Mesh(centeredExtrusion(roundedRect(.34,.29,.03), .014, .008), chipGold);
-  chip.add(chipBase);
-  const etched = new THREE.MeshBasicMaterial({ color: '#713e33' });
-  function seam(x, y, width, height) {
-    const mark = new THREE.Mesh(new THREE.PlaneGeometry(width, height), etched);
-    mark.position.set(x, y, .015);
-    chip.add(mark);
-  }
-  for (const y of [-.073, .073]) seam(0, y, .31, .011);
-  for (const x of [-.07, .07]) seam(x, 0, .011, .27);
-  assembly.add(chip);
-
-  const currency = new THREE.Mesh(
-    new THREE.PlaneGeometry(.29,.29),
-    new THREE.MeshBasicMaterial({ map: makeMark(), transparent: true })
-  );
-  currency.position.set(.63, -.24, .071);
-  assembly.add(currency);
-
-  const stripe = new THREE.Mesh(
-    centeredExtrusion(roundedRect(1.94,.22,.031), .004, .003),
-    new THREE.MeshStandardMaterial({ color: '#170e16', metalness: .15, roughness: .48 })
-  );
-  stripe.position.set(0,.35,-.07);
-  assembly.add(stripe);
-  const strip = new THREE.Mesh(
-    centeredExtrusion(roundedRect(1.18,.11,.015), .004,.003),
-    new THREE.MeshStandardMaterial({ color: '#bc8777', metalness: .44, roughness: .54 })
-  );
-  strip.position.set(.25,.04,-.071);
-  assembly.add(strip);
+  pivot.add(new THREE.Mesh(texturedExtrusion(outlines[2], .073, .007), [photo, cardEdge]));
 
   let frame = 0, time = 0, previous = 0;
   let visible = true, disposed = false;
   function draw() {
-    pivot.rotation.x = .13 + (time / TURN_SECONDS) * TAU;
-    pivot.rotation.y = -.27 + .16 * Math.sin(time * TAU / TURN_SECONDS);
+    pivot.rotation.x = .025 + (time / TURN_SECONDS) * TAU;
+    pivot.rotation.y = -.035 + .10 * Math.sin(time * TAU / TURN_SECONDS);
     renderer.render(scene, camera);
   }
   function resize() {
@@ -218,11 +188,10 @@ export function mountCopperScene(canvas) {
     intersection.disconnect();
     document.removeEventListener('visibilitychange', sync);
     const geometries = new Set(), materials = new Set(), maps = new Set();
-    assembly.traverse(object => {
+    pivot.traverse(object => {
       if (!object.isMesh) return;
       geometries.add(object.geometry);
-      materials.add(object.material);
-      if (object.material.map) maps.add(object.material.map);
+      for (const material of object.material) { materials.add(material); if (material.map) maps.add(material.map); }
     });
     for (const geometry of geometries) geometry.dispose();
     for (const material of materials) material.dispose();
