@@ -7,15 +7,16 @@ import {list as listRecords,params} from '../api/resources';
 import {isSandboxActive} from '../api/localSandbox';
 import type {Row} from '../api/types';
 import {useWorkspace,type Workspace} from './Layout';
-import {useStored,vault} from '../components/Twin';
+import {useStored,vault} from '../components/workspaceStorage';
 import {CompareDocuments} from '../components/Analysis';
 import {Voice,Proposal,Matches,AnswerBars} from '../components/CopilotTools';
 import {parseEntry} from '../components/planning';
 import {download} from '../api/client';
 import {Card,Dialog,Field,ErrorText,Empty,fmt} from '../components/ui';
+import {retrieveSamplePassage,sampleAgreement} from '../components/sampleAgreement';
 import {Breakdown,Spark,topics,type Snapshot,type Topic} from '../components/Brief';
 
-type Citation={document:string;page:number;quote:string;charStart:number|null;charEnd:number|null};
+type Citation={chunkId?:string;sample?:boolean;document:string;page:number;quote:string;charStart:number|null;charEnd:number|null};
 type Answer={answer:string;provider:string;retrievalMode:string;verifiedCitations:Citation[];calculationTable:{label:string;value:{amount:number|null;displayCurrency:string}}[];insufficientEvidence:boolean;unverifiedCitations:boolean};
 type Turn={id:number;question:string;topic?:Topic;answer?:Answer;cut?:number;minimum?:number;report?:boolean};
 const quick=['Income','Expenses','Savings goals','Monthly payments','Largest expense','Balance'];
@@ -25,6 +26,13 @@ const follow:Record<Topic,Topic[]>={
  scenario:['goals','budget'],holdings:['compare','net']
 };
 const topicList=Object.keys(topics) as Topic[];
+const topicPrompt:Partial<Record<Topic,string>>={
+ budget:'Which category is closest to its budget limit?',
+ debt:'What are my recorded balances and monthly payments?',
+ goals:'How much do I still need for my goals?',
+ categories:'Show my spending breakdown',
+ scenario:'What if I reduce spending by 10%?',
+};
 export function AssistantPage(){
  const w=useWorkspace(),{account,scope,month,family}=w;
  return <Conversation w={w} key={[account.email,scope,scope==='family'?family.family:'',month,account.currency,account.language].join('|')}/>
@@ -97,6 +105,7 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
  const [q,setQ]=useState(''),[tokens,setTokens]=useState(''),[pending,setPending]=useState('');
  const [err,setErr]=useState<unknown>(),[upload,setUpload]=useState(false),[file,setFile]=useState<File>();
  const [documentMode,setDocumentMode]=useState(false);
+ const [citation,showCitation]=useState<Citation>();
  const request=useRef<AbortController|null>(null),list=useRef<HTMLDivElement>(null);
  const docs=useQuery({queryKey:['documents',scope],queryFn:()=>api<{documents:string[]}>('/api/workspace?shared='+(scope==='family'))});
  const suffix='?'+new URLSearchParams({scope,month,period:String(period)});
@@ -140,17 +149,29 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
     if(value>100){setErr(Error(t('Check the entered values')));return}
     explore('scenario',question,value);setQ('');return;
    }
-   const match=topicList.find(k=>search===t(topics[k][0]).toLocaleLowerCase())??
+   const match=topicList.find(k=>search===t(topics[k][0]).toLocaleLowerCase()||(topicPrompt[k]&&search===t(topicPrompt[k]!).toLocaleLowerCase()))??
     (/why|which categor|break (it|that) down|where did/.test(search)&&
      (last?.topic==='compare'||last?.answer?.provider==='calculation')?'categories':
      /last month|compare months|month over month|पिछले महीने/.test(search)?'compare':
      /cut spending|reduce expenses|खर्च कम/.test(search)?'scenario':
      /spending breakdown|top categor|where did .*money|category breakdown/.test(search)?'categories':
+     /budget limit|budget alert|closest to.*budget/.test(search)?'budget':
+     /recorded balances|monthly payments|upcoming emi/.test(search)?'debt':
+     /need for my goals|savings goals/.test(search)?'goals':
      /portfolio|investments|holdings/.test(search)?'holdings':
      /free cash|after payments|cash flow/.test(search)?'net':undefined);
-   if(match){explore(match,question);setQ('');return}
+   if(match){explore(match,question,match==='scenario'&&search===t(topicPrompt.scenario!).toLocaleLowerCase()?10:undefined);setQ('');return}
   }
-  if(sandbox&&documentSearch){setErr(Error('Document search requires a connected workspace. Sample ledger questions still work.'));return;}
+  if(sandbox&&documentSearch){
+   const passage=retrieveSamplePassage(question);
+   const answer:Answer={
+    answer:passage?passage.text:t('No supporting passage found.'),
+    provider:'sample-document',retrievalMode:'keyword',calculationTable:[],
+    verifiedCitations:passage?[{sample:true,document:sampleAgreement.document,page:passage.page,quote:passage.text,charStart:null,charEnd:null}]:[],
+    insufficientEvidence:!passage,unverifiedCitations:false,
+   };
+   setErr(undefined);append({question,answer});setQ('');return;
+  }
   const controller=new AbortController();
   request.current=controller;setPending(question);setTokens('');setErr(undefined);
   const prefix=documentMode&&!shortcut?'Document: ':'';
@@ -166,7 +187,7 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
  const related=last?.topic?follow[last.topic]:last?.answer?.provider==='calculation'?['compare','categories'] as Topic[]:[];
  return <div className="copilot">
   <Card className="conversation">
-   <header className="chat-heading"><Spark/><div><h2>{t('AI assistant')}</h2><small>{t(scope==='family'?'Family':'Personal')} · {month} · {account.currency} · {sandbox?'Sample data':'Workspace data'}</small></div>
+   <header className="chat-heading"><Spark/><div><h2>{t('AI assistant')}</h2><small>{t(scope==='family'?'Family':'Personal')} · {month} · {account.currency} · {t(sandbox?'Sample data':'Workspace data')}</small></div>
     {history.length>0&&<button disabled={busy} onClick={()=>{setHistory([]);setErr(undefined);setQ('');setDocumentMode(false)}}>{t('Clear chat')}</button>}</header>
    <details className="tool-disclosure chat-options"><summary>Chat history and storage</summary>
    <div className="chips chat-controls"><button disabled={busy||!history.length} onClick={()=>switchThread()}>＋ {t('New thread')}</button>
@@ -176,21 +197,22 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
    {scope==='personal'&&<label className="remember"><input type="checkbox" checked={remember} onChange={changeRetention}/> Keep this month’s chats after sign-out</label>}
    {storageError&&<p role="alert">Browser storage unavailable. New turns may not be saved.</p>}
    </details>
+   {initial&&topicPrompt[initial]&&<div className="suggestions context-suggestions"><button disabled={busy} onClick={()=>void ask(t(topicPrompt[initial]!))}>{t(topicPrompt[initial]!)}</button></div>}
    <div className="transcript" ref={list} role="log" aria-label={t('History')}>
     {!history.length&&!busy&&<div className="welcome-ai"><Spark/><h3>{t('Ask about your finances or search an uploaded agreement.')}</h3></div>}
     {history.map(({question,answer,topic,cut,id,minimum,report})=><article key={id}>
      <div className="bubble">{question}</div>
      {minimum!=null&&<Matches w={w} min={minimum}/>}
-     {report&&<><p>Report for {scope} · {month}</p><button onClick={()=>void download('/api/report.pdf?shared='+(scope==='family')+'&month='+month,'wealthwise-'+month+'.pdf').catch(setErr)}>{t('Download PDF')}</button></>}
+     {report&&<><p>Report for {scope} · {month}</p><Link to={'/reports'+suffix}>{t('Open report preview')} ↗</Link>{!sandbox&&<button onClick={()=>void download('/api/report.pdf?shared='+(scope==='family')+'&month='+month,'wealthwise-'+month+'.pdf').catch(setErr)}>{t('Download PDF')}</button>}</>}
      {topic&&<><AnswerBars topic={topic} w={w}/><Breakdown topic={topic} language={account.language} d={d} initialCut={cut}/>
-      <div className="evidence">{t('Source')}: {t('Overview')} · {month}<Link to={'/'+topics[topic][1]+suffix}>{t('View all')} ↗</Link></div></>}
+      <div className="evidence">{t('Source')}: {t('Overview')} · {month}<Link to={'/'+topics[topic][1]+suffix}>{t(topic==='scenario'?'Try in Simulator':topic==='categories'?'Open transactions':'View all')} ↗</Link>{topic==='budget'&&<Link to={'/budgets'+suffix} state={{add:'budgets'}}>{t('Draft a budget')} ↗</Link>}</div></>}
      {answer&&<>
       <div className="answer">{answer.answer}</div>
       {answer.calculationTable?.map((x,j)=><div className="row" key={j}><span>{t(x.label)}</span><b>{fmt(x.value.amount,x.value.displayCurrency,account.language)}</b></div>)}
-      {answer.verifiedCitations?.map((c,j)=><blockquote key={j}><b>{c.document} · {t('Page')} {c.page}</b><p>{c.quote}</p>{c.charStart!=null&&<small>Characters {c.charStart}–{c.charEnd}</small>}</blockquote>)}
+      {answer.verifiedCitations?.map((c,j)=><blockquote key={j}><b>{c.document} · {t('Page')} {c.page}</b><p>{c.quote}</p><button type="button" onClick={()=>showCitation(c)}>{t('Open cited passage')}</button>{c.charStart!=null&&<small>Characters {c.charStart}–{c.charEnd}</small>}</blockquote>)}
       {answer.unverifiedCitations&&<p className="notice">Unverified citations rejected.</p>}
       {answer.insufficientEvidence&&<p>{t('No supporting passage found.')}</p>}
-      <div className="evidence">{t('Source')}: {sandbox?'Sample ledger':answer.verifiedCitations?.length?'Uploaded documents':answer.provider==='calculation'?'Workspace figures':answer.provider} {answer.verifiedCitations?.length?'· '+answer.verifiedCitations.length+' verified excerpts':''}</div>
+      <div className="evidence">{t('Source')}: {t(answer.provider==='sample-document'?'Fictional agreement':answer.verifiedCitations?.length?'Uploaded documents':sandbox?'Sample ledger':answer.provider==='calculation'?'Workspace figures':answer.provider)} · {month} {answer.verifiedCitations?.length?'· '+answer.verifiedCitations.length+' verified excerpts':''}</div>
      </>}
     </article>)}
     {pending&&<><div className="bubble">{pending}</div><div className="answer">{tokens||t('Searching')+'…'}</div></>}
@@ -212,12 +234,33 @@ export function Conversation({w,context}:{w:Workspace;context?:Topic}){
    <Card title={t('Financial overview')}><div className="prompt-grid">{topicList.map((k,i)=><button key={k} disabled={busy} onClick={()=>explore(k)}><span aria-hidden="true">{['↔','◔','▥','◷','◎','↗','±','='][i]}</span>{t(topics[k][0])}</button>)}</div></Card>
    <Card title={t('Quick actions')}><div className="chips">{['Change Food budget to ₹16,000','Add ₹450 expense for Swiggy','Create a monthly Food budget of ₹8,000','Create a goal for education worth ₹2 lakh','Show expenses above ₹5,000','Generate report'].map(x=><button key={x} onClick={()=>{setDocumentMode(false);setQ(x)}}>{x}</button>)}</div></Card>
    <Card title={t('Documents')}><p className="muted">{t('PDF or TXT · Searchable text only')}</p>
-    {sandbox?<p>Document upload and citations require a connected workspace.</p>:<button onClick={()=>{setFile(undefined);setUpload(true)}}>{t('Add document')} ＋</button>}
+    {sandbox?<><p>{t('Search the fictional agreement to try citations.')}</p><button type="button" disabled={busy} onClick={()=>void ask('What does the sample agreement say about prepayment?')}>{t('Try the sample agreement')}</button></>:<button onClick={()=>{setFile(undefined);setUpload(true)}}>{t('Add document')} ＋</button>}
     <ErrorText error={docs.error}/>
     {docs.data&&docs.data.documents.length>1&&<CompareDocuments key={docs.data.documents.join('|')} w={w} names={docs.data.documents}/>}
     {docs.data?.documents.map(n=><div className="row" key={n}><span>{n}</span><button onClick={async()=>{try{await api('/api/documents?shared='+(scope==='family')+'&name='+encodeURIComponent(n),'DELETE');refresh();await docs.refetch()}catch(e){setErr(e)}}}>{t('Delete')}</button></div>)}
     {!sandbox&&!docs.data?.documents.length&&<Empty text={t('No documents yet. Upload a searchable PDF or text file.')}/>}</Card>
   </details>
+  {citation&&<CitedPassage citation={citation} scope={scope} identity={w.family.me+':'+(w.family.family||'')} close={()=>showCitation(undefined)}/>}
   {upload&&<Dialog title={t('Add document')} onClose={()=>setUpload(false)}><form onSubmit={async e=>{e.preventDefault();if(file){try{const data=new FormData();data.append('file',file);await api('/api/documents?shared='+(scope==='family'),'POST',data);refresh();setUpload(false);setDocumentMode(true);await docs.refetch()}catch(e){setErr(e)}}}}><Field label={t('File')}><input type="file" accept=".pdf,.txt" onChange={e=>setFile(e.target.files?.[0])} required/></Field><button className="primary">{t('Save')}</button></form></Dialog>}
  </div>
+}
+
+function CitedPassage({citation,scope,identity,close}:{citation:Citation;scope:Workspace['scope'];identity:string;close:()=>void}){
+ const {t}=useTranslation();
+ const excerpt=useQuery({
+  queryKey:['citation',identity,scope,citation.chunkId],
+  gcTime:0,
+  enabled:!!citation.chunkId&&!citation.sample,
+  retry:false,
+  queryFn:()=>api<{document:string;page:number;text:string}>('/api/v1/documents/excerpts/'+encodeURIComponent(citation.chunkId!)+'?'+params(scope)),
+ });
+ const sample=citation.sample?sampleAgreement.passages.find(item=>item.page===citation.page):undefined;
+ const text=excerpt.data?.text??sample?.text??citation.quote;
+ const start=text.indexOf(citation.quote);
+ return <Dialog title={citation.document+' · '+t('Page')+' '+citation.page} onClose={close}>
+  {sample&&<p>{t('Fictional agreement')} · {sample.heading}</p>}
+  {excerpt.isFetching&&<p role="status">{t('Loading')}…</p>}
+  {excerpt.isError&&<p>{t('Full passage unavailable. Showing the verified quotation.')}</p>}
+  <p className="citation-text">{start<0?<mark>{citation.quote}</mark>:<>{text.slice(0,start)}<mark>{citation.quote}</mark>{text.slice(start+citation.quote.length)}</>}</p>
+ </Dialog>;
 }

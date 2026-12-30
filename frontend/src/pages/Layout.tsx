@@ -1,7 +1,6 @@
 import { BrandWordmark } from '../components/BrandWordmark';
-import {Component,useEffect,useState,useMemo,useRef,type ReactNode} from 'react';
+import {Component,lazy,Suspense,useEffect,useState,useMemo,useRef,type ReactNode} from 'react';
 import {Desk,Commands} from '../components/Desk';
-import {Studio} from '../components/Studio';
 import {Brief} from '../components/Brief';
 import {Outlet,NavLink,useLocation,useNavigate,useSearchParams,useOutletContext} from 'react-router-dom';
 import {useQuery,useQueryClient} from '@tanstack/react-query';
@@ -13,6 +12,7 @@ import {Dialog,Loading,ErrorText,useToast} from '../components/ui';
 import {BrandMark,DecodeText,RouteReveal,useReducedMotion} from '../components/motion';import {MonthPicker} from '../components/MonthPicker';import {ThemeToggle} from '../components/ThemeToggle';import {runViewTransition} from '../components/viewTransition';
 import {locales,languageNames} from '../i18n';
 import {useHoverDropdown} from '../components/useHoverDropdown';
+const Studio=lazy(()=>import('../components/Studio').then(m=>({default:m.Studio})));
 const links=[['overview','Overview'],['transactions','Transactions'],['budgets','Budgets'],['loans','Loans & credit'],['goals','Savings goals'],['investments','Investments'],['simulator','What-if simulator'],['assistant','AI assistant'],['insights','Insights'],['family','Family'],['reports','Reports'],['settings','Settings']];
 const iconPaths:Record<string,string>={
  overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -72,7 +72,9 @@ class WorkspacePageBoundary extends Component<{children:ReactNode}, {failed:bool
 }
 export function Layout(){
  const {t,i18n}=useTranslation(),qc=useQueryClient(),location=useLocation(),navigate=useNavigate(),[search,setSearch]=useSearchParams();
- const scope:Scope=search.get('scope')==='family'?'family':'personal',month=search.get('month')||new Date().toISOString().slice(0,7),period=Number(search.get('period')||6);
+ const requestedMonth=search.get('month')||'';
+ const month=/^\d{4}-(0[1-9]|1[0-2])$/.test(requestedMonth)?requestedMonth:new Date().toISOString().slice(0,7);
+ const scope:Scope=search.get('scope')==='family'?'family':'personal',period=Number(search.get('period')||6);
  const user=useQuery({queryKey:['account'],queryFn:()=>api<Account>('/api/me')});
  const fam=useQuery({queryKey:['family'],queryFn:()=>api<Family>('/api/family')});
  const dash=useQuery({queryKey:['dashboard',scope,month,period],queryFn:()=>dashboard(scope,month,period),enabled:!!user.data&&!!fam.data&&(scope==='personal'||!!fam.data.accepted)});
@@ -81,7 +83,17 @@ export function Layout(){
  const avatarMenu=useHoverDropdown(),drawer=useHoverDropdown(),avatarOpen=avatarMenu.open,drawerOpen=drawer.open;
  const [displayOpen,setDisplayOpen]=useState(false);
  const avatarRef=useRef<HTMLDivElement>(null),avatarButton=useRef<HTMLButtonElement>(null),menuButton=useRef<HTMLButtonElement>(null);
- const toast=useToast();function switchParam(k:string,v:string){const n=new URLSearchParams(search);n.set(k,v);setSearch(n)}
+ const toast=useToast();
+ const [pastTop,setPastTop]=useState(false);
+ const [analysisRoute,setAnalysisRoute]=useState('');
+ const opener=useRef<HTMLElement|null>(null);
+ useEffect(()=>{
+  const onScroll=()=>setPastTop(window.scrollY>12);
+  onScroll();
+  window.addEventListener('scroll',onScroll,{passive:true});
+  return ()=>window.removeEventListener('scroll',onScroll);
+ },[]);
+ function switchParam(k:string,v:string){const n=new URLSearchParams(search);n.set(k,v);setSearch(n)}
  function refresh(){void qc.invalidateQueries()}
 
  useEffect(()=>{if(user.data){void i18n.changeLanguage(user.data.language);localStorage.setItem('lang',user.data.language)}},[user.data?.language,i18n]);
@@ -102,25 +114,25 @@ export function Layout(){
  </>;
  const jump=(p:string)=>{runViewTransition(()=>navigate('/'+p+suffix),'main h1');avatarMenu.close()};
  return <div className="shell"><a className="skip" href="#main">Skip to content</a>
- <div className="workspace"><header className="topbar"><div className="topbar-left"><button className="brand topbar-brand topbar-home" aria-label="WealthWise AI home PERSONAL INTELLIGENCE" onClick={()=>runViewTransition(()=>navigate('/'),'main h1')}><BrandMark/><span className="brand-name"><BrandWordmark /><small>HOME PERSONAL INTELLIGENCE</small></span></button><button ref={menuButton} className="drawer-trigger" type="button" aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog" {...drawer.triggerHover} onClick={()=>{drawer.toggle();avatarMenu.close()}}><NavIcon name="menu"/><span>Menu</span><span className="drawer-trigger-chev" aria-hidden="true">⌄</span></button>
+ <div className="workspace"><header className="topbar" data-scrolled={pastTop}><div className="topbar-left"><button className="brand topbar-brand topbar-home" aria-label="WealthWise AI home PERSONAL INTELLIGENCE" onClick={()=>runViewTransition(()=>navigate('/'),'main h1')}><BrandMark/><span className="brand-name"><BrandWordmark /><small>HOME PERSONAL INTELLIGENCE</small></span></button><button ref={menuButton} className="drawer-trigger" type="button" aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-haspopup="dialog" {...drawer.triggerHover} onClick={()=>{opener.current=menuButton.current;drawer.toggle();avatarMenu.close()}}><NavIcon name="menu"/><span>Menu</span><span className="drawer-trigger-chev" aria-hidden="true">⌄</span></button>
  <div className="workspace-switch"><span className="workspace-label">WORKSPACE</span><select aria-label="Workspace" value={scope} onChange={e=>switchParam('scope',e.target.value)}><option value="personal">{t('Personal')}</option>{fam.data.accepted&&<option value="family">{fam.data.label||t('Family')}</option>}</select></div></div>
  <div className="actions"><button className="icon" aria-label="Search commands" onClick={()=>setPalette(true)}><NavIcon name="search"/></button><MonthPicker value={month} locale={user.data.language} onChange={v=>switchParam('month',v)}/><div className="workspace-desktop-display">{displaySettings}</div>
  <button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}><NavIcon name="bell"/>{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button>
  <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} {...avatarMenu.triggerHover} onClick={avatarMenu.toggle}>{initials}</button>{avatarOpen&&<div className="avatar-fan" {...avatarMenu.popupHover}><small>{user.data.email}</small><button className="mobile-display-trigger" onClick={()=>{avatarMenu.close();setDisplayOpen(true)}}><span className="fan-dot"><NavIcon name="settings"/></span>Display preferences</button><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{avatarMenu.close();void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
  {offline&&<div role="status" className="notice">Offline - current session view only; new transactions may be queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}
- <main id="main" tabIndex={-1}><div key={'title-'+page} className="page-title"><div className="section-emblem"><NavIcon name={page}/></div><div><span className="eyebrow">{t('Workspace')} / {t(scope==='personal'?'Personal':'Family')} / {pageName}</span><h1><DecodeText text={pageName}/></h1><p>{scope==='family'?fam.data.label:'Your personal finance workspace'}</p></div></div>
- <Desk key={scope+month+fam.data.me} w={workspace} page={page} links={links} suffix={suffix}/>
+ <main id="main" tabIndex={-1}><div key={'title-'+page} className="page-title"><div className="section-emblem"><NavIcon name={page}/></div><div><span className="eyebrow">{t('Workspace')} / {t(scope==='personal'?'Personal':'Family')} / {pageName}</span><h1><DecodeText text={pageName}/></h1><p className="workspace-context">{scope==='family'?fam.data.label:t('Personal')} <span aria-hidden="true">·</span> {new Intl.DateTimeFormat(user.data.language,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'))} <span aria-hidden="true">·</span> {user.data.currency}</p></div></div>
+ <Desk key={scope+month+fam.data.me} w={workspace} page={page} links={links} suffix={suffix} onMore={()=>{opener.current=document.activeElement as HTMLElement;drawer.show();avatarMenu.close()}}/>
  <WorkspacePageBoundary key={location.pathname}><RouteReveal key={location.pathname}>
-  {!['overview','transactions'].includes(page)&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
-  {!['overview','transactions','budgets','goals'].includes(page)&&<Studio key={scope+month} w={workspace} page={page}/>}
+  {['simulator','reports'].includes(page)&&<Suspense fallback={<Loading/>}><Studio key={scope+month} w={workspace} page={page}/></Suspense>}
   <Outlet context={workspace}/>
-  {page==='overview'&&<details className="card overview-analysis"><summary>More financial analysis</summary><Brief key={'overview-brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/></details>}
-  {page==='transactions'&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}
-  {page==='overview'&&<Studio key={scope+month} w={workspace} page={page}/>}
-  {page==='transactions'&&<details className="card tool-disclosure"><summary>{t('Spending calendar')}</summary><Studio key={scope+month} w={workspace} page={page}/></details>}
+  {!['assistant','reports','simulator'].includes(page)&&<details className="card tool-disclosure workspace-analysis" onToggle={event=>{if(event.currentTarget.open)setAnalysisRoute(location.pathname)}}>
+   <summary>{t(page==='transactions'?'Spending calendar':'Analysis and tools')}</summary>
+   <Brief key={scope+month} page={page} workspace={workspace} suffix={suffix}/>
+   {analysisRoute===location.pathname&&page!=='overview'&&page!=='goals'&&<Suspense fallback={<Loading/>}><Studio key={scope+month} w={workspace} page={page}/></Suspense>}
+  </details>}
 
  </RouteReveal></WorkspacePageBoundary></main>
- </div>{drawerOpen&&<TopDrawer suffix={suffix} dropdown={drawer} onClose={restore=>{drawer.close();requestAnimationFrame(()=>{if(restore)menuButton.current?.focus();else document.getElementById('main')?.focus()})}}/>}
+ </div>{drawerOpen&&<TopDrawer suffix={suffix} dropdown={drawer} onClose={restore=>{drawer.close();requestAnimationFrame(()=>{if(restore)(opener.current||menuButton.current)?.focus();else document.getElementById('main')?.focus()})}}/>}
  {displayOpen&&<Dialog title="Display preferences" onClose={()=>{setDisplayOpen(false);requestAnimationFrame(()=>avatarButton.current?.focus())}}><div className="actions workspace-display-settings">{displaySettings}</div></Dialog>}
  {bell&&<Dialog title="Notifications" onClose={()=>setBell(false)}>{(notices.data||[]).map(n=><article key={n.id} className="notice"><strong>{n.subject}</strong><p>{n.body}</p>{!n.read_at&&<button onClick={async()=>{await api('/api/v1/notifications/'+n.id+'/read','PATCH');refresh();toast('Notification marked as read')}}>Mark read</button>}</article>)}{!notices.data?.length&&<p>No notifications</p>}</Dialog>}
  {palette&&<Dialog title="Command palette" onClose={()=>{setPalette(false);setQuery('')}}><div className="command-search"><NavIcon name="search"/><input aria-label="Search commands" placeholder="Search actions, pages, or transactions…" autoFocus value={query} onChange={e=>setQuery(e.target.value)}/></div><Commands page={page} w={workspace} links={links} suffix={suffix} query={query} close={()=>{setPalette(false);setQuery('')}}/><div className="command-footer"><span className="command-hint"><kbd>Enter</kbd> open <span aria-hidden="true">·</span> <kbd>Esc</kbd> close</span><button className="command-signout" onClick={()=>{setPalette(false);setQuery('');void logout()}}><NavIcon name="logout"/>Sign out account</button></div></Dialog>}</div>

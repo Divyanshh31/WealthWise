@@ -7,7 +7,8 @@ import {transactions,dashboard} from '../api/resources';
 import type {Row,Transaction} from '../api/types';
 import {Card,fmt,ErrorText,Loading} from './ui';
 import {moneyTools,type Snapshot} from './Brief';
-import {useStored,vault,IndiaLab,Twin} from './Twin';
+import {IndiaLab,Twin} from './Twin';
+import {useStored,vault} from './workspaceStorage';
 
 type Props={w:Workspace};
 const colors=['#4f9788','#dc847c','#7093c0','#bb9551','#849168','#9278a6'];
@@ -107,7 +108,7 @@ function Board({w}:Props){
  const [hidden,hide]=useStored<string[]>(vault(w,'hidden'),[],localStorage);
  const [edit,set]=useState(false);
  function move(a:number,b:number){if(a<0||b<0||b>=order.length)return;const next=[...order];next.splice(b,0,...next.splice(a,1));save(next)}
- return <section className="board"><div className="studio-heading"><h2>{t('My dashboard')}</h2><button onClick={()=>set(!edit)}>{t(edit?'Done':'Arrange widgets')}</button></div>
+ return <section className="board"><div className="studio-heading"><h2>{t('Financial trends and milestones')}</h2><button onClick={()=>set(!edit)}>{t(edit?'Done':'Arrange widgets')}</button></div>
  <MonthlyBrief w={w}/>
  {edit&&<div className="chips">{panels.map(p=><button key={p} aria-pressed={!hidden.includes(p)} onClick={()=>hide(hidden.includes(p)?hidden.filter(x=>x!==p):[...hidden,p])}>{t(p)}</button>)}<button onClick={()=>{save(panels);hide([])}}>Reset layout</button></div>}
  <div className="bento">{order.map((name,i)=>hidden.includes(name)?null:<section className="card studio" key={name} draggable={edit} onDragStart={e=>e.dataTransfer.setData('text/ww-widget',String(i))} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();const v=e.dataTransfer.getData('text/ww-widget');if(v!=='')move(+v,i)}}>
@@ -162,23 +163,26 @@ export function Forecast({w,item}:{w:Workspace;item:{currency:string;month:strin
  });
  if(ledger.isLoading)return <Loading/>;
  if(ledger.error)return <ErrorText error={ledger.error}/>;
- return <><p>Six ledger months · coral shows the next forecast</p>
+ return <><p>Six observed ledger months and one estimated month</p>
  <ResponsiveContainer width="100%" height={180}><BarChart data={[...history,{month:item.month,amount:item.forecast}]}>
- <XAxis dataKey="month" tick={{fill:'var(--muted)',fontSize:10}}/><Tooltip formatter={(v:number)=>fmt(v,item.currency,w.account.language)}/>
+ <XAxis dataKey="month" tick={{fill:'var(--muted)',fontSize:10}}/><Tooltip labelFormatter={m=>m===item.month?m+' · Forecast':m+' · Recorded'} formatter={(v:number)=>fmt(v,item.currency,w.account.language)}/>
  <Bar dataKey="amount" isAnimationActive={false} radius={[6,6,0,0]}>{[...history,null].map((x,i)=><Cell key={i} fill={x?'#579b8e':'#d0827b'}/>)}</Bar></BarChart></ResponsiveContainer>
+ <details><summary>View forecast data</summary><div className="table-scroll"><table><thead><tr><th scope="col">Month</th><th scope="col">Type</th><th scope="col">Amount</th></tr></thead><tbody>{[...history,{month:item.month,amount:item.forecast}].map(x=><tr key={x.month}><td>{x.month}</td><td>{x.month===item.month?'Forecast':'Recorded'}</td><td>{fmt(x.amount,item.currency,w.account.language)}</td></tr>)}</tbody></table></div></details>
  {flagged.map(r=><Link className="row" key={r.id} state={{search:r.data.description}} to={'/transactions'+suffix({...w,month:r.data.date.slice(0,7)})}>
  {r.data.description} · {r.data.date}<b>{fmt(r.data.amount,item.currency)} ↗</b></Link>)}
  {item.flags.length>flagged.length&&<small>Only matching entries within the six chart months are listed.</small>}</>
 }
 function Reports({w}:Props){
+ const {t}=useTranslation();
  const [selected,set]=useState(['Money flow','Trends']);
  const [fy,choose]=useState(+w.month.slice(0,4)-(+w.month.slice(5)<4?1:0));
  const [run,load]=useState(false);
  const report=useQuery({queryKey:['fy',w.scope,fy,w.account.currency],enabled:run,queryFn:async()=>data({...w,dashboard:await dashboard(w.scope,(fy+1)+'-03',12)}).balanceSeries});
  const {amount}=moneyTools(data(w),w.account.language);
- return <Card className="studio report-builder"><h2>Build a monthly story</h2>
- <div className="chips">{['Money flow','Trends','Milestones'].map(x=><button aria-pressed={selected.includes(x)} key={x} onClick={()=>set(selected.includes(x)?selected.filter(k=>k!==x):[...selected,x])}>{x}</button>)}<button onClick={()=>{document.body.classList.add('story-print');try{window.print()}finally{document.body.classList.remove('story-print')}}}>Print story / preview PDF</button></div>
- <h3>{w.month} · {w.scope}</h3>
+ return <Card className="studio report-builder"><h2>{t('Report preview')}</h2>
+ <div className="chips">{['Money flow','Trends','Milestones'].map(x=><button aria-pressed={selected.includes(x)} key={x} onClick={()=>set(selected.includes(x)?selected.filter(k=>k!==x):[...selected,x])}>{x}</button>)}<button onClick={()=>{document.body.classList.add('story-print');try{window.print()}finally{document.body.classList.remove('story-print')}}} disabled={!selected.length&&!run}>{t('Generate report')}</button></div>
+ <h3>{new Intl.DateTimeFormat(w.account.language,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(w.month+'-01T00:00:00Z'))} · {t(w.scope==='family'?'Family':'Personal')} · {w.account.currency}</h3>
+ <p>{t('Use the workspace controls above to change the month, scope, or display currency.')}</p>
  {selected.includes('Money flow')&&<Flow w={w}/>}{selected.includes('Trends')&&<Trends w={w}/>}{selected.includes('Milestones')&&<Milestones w={w}/>}
  <div className="actions"><label>Financial year<select value={fy} onChange={e=>{choose(+e.target.value);load(false)}}>{Array.from({length:10},(_,i)=>new Date().getFullYear()-i).map(y=><option value={y} key={y}>Apr {y} – Mar {y+1}</option>)}</select></label><button onClick={()=>load(!run)}>{run?'Hide':'Include'} year</button></div>
  {run&&<><ErrorText error={report.error}/>{report.isLoading&&<Loading/>}{report.data?.map(m=><div className="row" key={m.month}>{m.month} · Net <b>{amount(m.net)}</b></div>)}</>}
@@ -189,10 +193,9 @@ export function Studio({page,w}:{page:string;w:Workspace}){
  const now=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
  const days=w.month<now.slice(0,7)?0:dayCount(w.month)-(w.month===now.slice(0,7)?+now.slice(-2)-1:0);
  if(page==='simulator')return <Twin w={w}/>;
- if(page==='overview')return <Board w={w}/>;
  if(page==='reports')return <Reports w={w}/>;
  if(page==='transactions')return <Ledger w={w}/>;
- if(page==='insights')return <CategoryLab w={w}/>;
+ if(page==='insights')return <><CategoryLab w={w}/><Board w={w}/></>;
  if(page==='family')return w.scope==='family'?<Ledger w={w} family/>:<Card className="studio"><h3>Family hub</h3><p>Switch to a shared workspace to compare spending by member. Personal records stay separate.</p></Card>;
  if(page==='investments'){
   const holdings=d.portfolio.holdings.map(h=>({name:h.name,size:h.displayedMarketValue.amount??0})).filter(x=>x.size>0);

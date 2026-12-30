@@ -4,9 +4,9 @@ import {runViewTransition} from './viewTransition';
 import {useQuery} from '@tanstack/react-query';
 import {useTranslation} from 'react-i18next';
 import type {Workspace} from '../pages/Layout';
-import {Card,Dialog,fmt,ErrorText} from './ui';
+import {Dialog,fmt,ErrorText} from './ui';
 import {Spark,type Topic,type Snapshot} from './Brief';
-import {useStored,vault} from './Twin';
+import {useStored,vault} from './workspaceStorage';
 import {transactions} from '../api/resources';
 
 const Chat=lazy(()=>import('../pages/Assistant').then(m=>({default:m.Conversation})));
@@ -14,7 +14,7 @@ type Props={w:Workspace;page:string;links:string[][];suffix:string};
 const context:Record<string,Topic>={transactions:'categories',overview:'net',budgets:'budget',loans:'debt',investments:'holdings',goals:'goals',simulator:'scenario',reports:'compare',insights:'compare',family:'net',settings:'net'};
 const themes=['Mint Cream','Midnight Emerald','Arctic Blue','Graphite Gold','Aurora'];
 const badges=['◫','⇄','◷','▤','◎','↗','±','✦','◒','♧','▥','⚙'];
-export function Desk({page,w,links,suffix}:Props){
+export function Desk({page,w,links,suffix,onMore}:Props&{onMore:()=>void}){
  const {t}=useTranslation();
  const [open,show]=useState(false),[rail,pin]=useStored('ww-rail',false,localStorage);
  const [privacy,cover]=useState(false);
@@ -55,20 +55,21 @@ export function Desk({page,w,links,suffix}:Props){
  const link=(id:string)=>{const i=links.findIndex(x=>x[0]===id);return i<0?null:<Link key={id} aria-current={id===page?'page':undefined} to={'/'+id+suffix}><b aria-hidden="true">{badges[i]}</b>{t(links[i][1])}</Link>};
  return <>
  <div className="desk-row">
+ <nav aria-label={t('Frequent destinations')} className="desk-destinations">{['overview','transactions','assistant'].map(link)}</nav>
  <button onClick={()=>pin(!rail)} aria-expanded={rail}>☰ <span>{t('Shortcuts')}</span></button>
  <button aria-pressed={favorite.includes(page)} onClick={()=>like(favorite.includes(page)?favorite.filter(x=>x!==page):[...favorite,page])}>{favorite.includes(page)?'★':'☆'} {t('Pin')}</button>
  <button aria-pressed={masked} onClick={()=>mask(!masked)}>{t(masked?'Reveal amounts':'Hide amounts')}</button>
  <button onClick={()=>cover(true)}>◉ {t('Privacy')}</button>
  <button onClick={()=>document.querySelector<HTMLButtonElement>('[aria-label="Search commands"]')?.click()}>⌘ / Ctrl K</button>
- <Link to={'/transactions'+suffix} state={{add:'transactions'}}>＋ {t('Add transaction')}</Link>
+ {page==='overview'&&!(w.scope==='family'&&w.family.role==='VIEWER')&&<Link to={'/transactions'+suffix} state={{add:'transactions'}}>＋ {t('Add transaction')}</Link>}
  </div>
  {rail&&<nav className="rail" aria-label="Shortcuts"><button onClick={()=>pin(false)}>× Close</button>
  {favorite.length>0&&<><small>PINNED</small>{favorite.map(link)}</>}<small>RECENT</small>{recent.map(link)}<small>ALL TOOLS</small>{links.map(x=>link(x[0]))}</nav>}
- <nav className="phone-dock" aria-label="Mobile shortcuts">{['overview','transactions','goals','assistant','settings'].map(link)}</nav>
+ <nav className="phone-dock" aria-label="Mobile shortcuts">{['overview','transactions','assistant'].map(link)}<button type="button" onClick={onMore}><b aria-hidden="true">☰</b>{t('More')}</button></nav>
  {page!=='assistant'&&<button aria-label="Open copilot" className="orb" onClick={()=>show(true)}><Spark/></button>}
  {open&&<Dialog title="Wealth Copilot" onClose={()=>show(false)}><div className="slide-chat"><Suspense fallback={<p>…</p>}><Chat key={w.account.currency+w.account.language} w={w} context={context[page]}/></Suspense></div></Dialog>}
  {privacy&&<Dialog title="Privacy mode" onClose={()=>cover(false)}><div className="privacy-screen"><Spark/><h3>Workspace hidden</h3><button onClick={()=>cover(false)}>Reveal workspace · Alt P</button></div></Dialog>}
- {page==='settings'&&<Card className="studio"><small>PERSONALISATION · THIS BROWSER</small><h2>Make it yours</h2>
+ {page==='settings'&&<details className="card tool-disclosure workspace-personalization"><summary>{t('Appearance and display')}</summary>
  <div className="style-picker">{themes.map((name,i)=><button key={name} aria-pressed={theme===name} onClick={e=>{
   style(name);const dark=[1,3,4].includes(i);
   if(dark!==(document.documentElement.dataset.theme==='dark'))document.querySelector<HTMLButtonElement>('.theme-toggle')?.click();
@@ -80,7 +81,7 @@ export function Desk({page,w,links,suffix}:Props){
  <div className="chips"><button aria-pressed={compact} onClick={()=>density(!compact)}>Compact layout</button><button onClick={()=>upload('')}>Remove photo</button><button onClick={()=>tint('')}>Reset accent</button></div>
  <details><summary>Category nicknames & icons</summary><p>Local labels on your monthly overview. Ledger categories stay unchanged.</p>
  <div className="lab-grid">{Object.keys((w.dashboard as unknown as Snapshot).selected.categories).map(c=><label key={c}>{t(c)}<input value={alias[c]||''} maxLength={26} placeholder={'✦ '+t(c)} onChange={e=>rename({...alias,[c]:e.target.value})}/></label>)}</div></details>
- </Card>}
+ </details>}
  </>
 }
 export function Commands({w,suffix,links,query,close}:Props&{query:string;close:()=>void}){

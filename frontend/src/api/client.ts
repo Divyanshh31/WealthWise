@@ -18,10 +18,15 @@ export async function renew():Promise<Grant>{
 }
 async function fetchAuthorized(req:Request):Promise<Response>{
  const target=new URL(req.url);
- const rawBody=req.method==='GET'||req.method==='HEAD'?null:await req.clone().text().catch(()=>null);
- if(isSandboxActive()&&target.pathname.startsWith('/api/'))return handleLocalSandbox(target,req.method,rawBody);
- const demoRegistration=target.pathname==='/api/auth/register'&&req.method==='POST'&&
-  JSON.parse(rawBody||'{}')?.demo===true;
+ const sandbox=isSandboxActive()&&target.pathname.startsWith('/api/');
+ const registration=target.pathname==='/api/auth/register'&&req.method==='POST';
+ if(sandbox&&req.headers.get('content-type')?.startsWith('multipart/form-data')){
+  const form=await req.clone().formData().catch(()=>null);
+  return handleLocalSandbox(target,req.method,form);
+ }
+ const rawBody=(sandbox||registration)&&req.method!=='GET'&&req.method!=='HEAD'?await req.clone().text().catch(()=>null):null;
+ if(sandbox)return handleLocalSandbox(target,req.method,rawBody);
+ const demoRegistration=registration&&JSON.parse(rawBody||'{}')?.demo===true;
  if(demoRegistration&&import.meta.env.MODE==='showcase')return handleLocalSandbox(target,req.method,rawBody);
  const original=req.clone();const send=(r:Request)=>{let h=new Headers(r.headers);if(access)h.set('Authorization','Bearer '+access);return fetch(new Request(r,{headers:h,credentials:'same-origin'}))};
  let res:Response;

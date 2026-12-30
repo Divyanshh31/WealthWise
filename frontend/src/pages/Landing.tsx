@@ -1,3 +1,4 @@
+import {useTranslation} from 'react-i18next';
 import { CopperArt } from '../components/CopperArt';
 import { BrandWordmark } from '../components/BrandWordmark';
 import { type MouseEvent, useRef, useState } from 'react';
@@ -73,6 +74,7 @@ export function LandingPage({
   const menuButton = useRef<HTMLButtonElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>();
+  const {t} = useTranslation();
   const navigate = useNavigate();
 
   function transitionTo(to: string, focusSelector?: string) {
@@ -104,6 +106,7 @@ export function LandingPage({
   function watch() {
     const video = document.querySelector<HTMLVideoElement>('#tour video');
     if (video) {
+      video.dataset.tourRequested = 'true';
       video.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
       video.currentTime = 0;
       void video.play().catch(() => video.focus());
@@ -183,9 +186,6 @@ export function LandingPage({
                   <button type="button" className="primary minimal-primary" onClick={() => void demo()} disabled={busy}>
                     {busy ? 'Preparing demo…' : 'Explore with sample data'}
                   </button>
-                  <button type="button" className="minimal-secondary" onClick={watch}>
-                    Watch the tour <span aria-hidden="true">↗</span>
-                  </button>
                 </>
               ) : authenticated ? (
                 <button type="button" className="primary minimal-primary" onClick={open}>
@@ -207,6 +207,9 @@ export function LandingPage({
                 </>
               )}
             </div>
+            <button type="button" className="minimal-secondary hero-tour-link" onClick={watch}>
+              <span aria-hidden="true">▶</span> {t('Watch the 50-second tour')}
+            </button>
             {authenticated && resume && (
               <Link className="tour-resume" to={resume} onClick={transitionTo(resume, 'main h1')}>
                 Continue where you left off →

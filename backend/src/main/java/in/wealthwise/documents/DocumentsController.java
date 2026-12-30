@@ -20,6 +20,10 @@ public class DocumentsController {
     @PostMapping("/preview") public StatementService.Preview preview(@AuthenticationPrincipal Jwt jwt,@RequestParam MultipartFile file,@RequestParam(defaultValue="false") boolean shared){return statements.preview(Workspace.user(jwt),shared,file);}
     @PostMapping("/v1/statements/preview") public StatementService.Preview versionedPreview(@AuthenticationPrincipal Jwt jwt,@RequestParam MultipartFile file,@RequestParam(defaultValue="personal") String scope){return statements.preview(Workspace.user(jwt),FinanceService.shared(scope),file);}
     @PostMapping("/documents") public void index(@AuthenticationPrincipal Jwt auth,@RequestParam MultipartFile file,@RequestParam boolean shared){service.index(Workspace.user(auth),file,shared);}
+    @GetMapping("/v1/documents/excerpts/{id}")
+    public DocumentRepository.Excerpt excerpt(@AuthenticationPrincipal Jwt jwt,@PathVariable UUID id,@RequestParam(defaultValue="personal") String scope){
+        return service.excerpt(Workspace.user(jwt),FinanceService.shared(scope),id);
+    }
     @DeleteMapping("/documents") public void forget(@AuthenticationPrincipal Jwt auth,@RequestParam boolean shared,@RequestParam String name){service.forget(Workspace.user(auth),shared,name);}
     @PostMapping("/ask") public AssistantService.Reply ask(@AuthenticationPrincipal Jwt auth,@RequestParam boolean shared,@Valid @RequestBody Ask body,HttpServletRequest req){return reply(auth,shared,body,req);}
     @PostMapping("/v1/assistant/ask") public AssistantService.Reply askV1(@AuthenticationPrincipal Jwt auth,@RequestParam(defaultValue="personal") String scope,@Valid @RequestBody Ask body,HttpServletRequest req){return reply(auth,FinanceService.shared(scope),body,req);}

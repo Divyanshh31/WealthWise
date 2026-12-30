@@ -10,16 +10,17 @@ export function future(lump:number,monthly:number,rate:number,months:number){
  const factor=Math.pow(1+r,months);
  return lump*factor+monthly*(factor-1)/r;
 }
-export function projection(p:Plan){
+export function projection(p:Plan, baseline=p){
  const payment=emi(p.loan,p.apr,p.term);
  let cash=p.balance-p.cost,assets=0,low=cash;
- const base=p.income-p.expenses-p.payments;
- const points=[{year:0,baseline:p.balance,scenario:cash,cash,assets}];
+ const monthly=p.income-p.expenses-p.payments;
+ const base=baseline.income-baseline.expenses-baseline.payments;
+ const points=[{year:0,baseline:baseline.balance,scenario:cash,cash,assets}];
  for(let i=1;i<=12*p.years;i++){
-  cash+=base+p.raise-(i<=p.duration?p.loss:0)-(i<=p.term?payment:0)-p.invest;
+  cash+=monthly+p.raise-(i<=p.duration?p.loss:0)-(i<=p.term?payment:0)-p.invest;
   assets=assets*(1+p.rate/1200)+p.invest;
   low=Math.min(low,cash);
-  if(i%12===0)points.push({year:i/12,baseline:p.balance+i*base,scenario:cash+assets,cash,assets});
+  if(i%12===0)points.push({year:i/12,baseline:baseline.balance+i*base,scenario:cash+assets,cash,assets});
  }
  return {points,payment,low,end:points[points.length-1]};
 }

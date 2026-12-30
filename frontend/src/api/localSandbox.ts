@@ -1,3 +1,5 @@
+import {csvParse} from './csv';
+import i18next from 'i18next';
 import type { Account, Currency, Dashboard, Family, Grant, Money, Notice, Row, Scope, Transaction } from './types';
 
 type StoredUser = {
@@ -67,12 +69,16 @@ function saveStore(uid: string, store: Store) {
   writeJson(dataKey(uid), store);
 }
 
-function mkMoney(amount: number | null, currency: Currency): Money {
+// Fixed fictional rates keep the public demo deterministic.
+const sampleRates:Record<Currency,number> = {INR:1,USD:84,EUR:91,GBP:107,JPY:.56,AED:23,CAD:62,AUD:55};
+const sampleRateDate = '2025-01-01';
+const convert = (amount:number, from:Currency, to:Currency) => amount*sampleRates[from]/sampleRates[to];
+function mkMoney(amount: number | null, currency: Currency, original: Currency = currency): Money {
   return {
     amount: amount === null ? null : Math.round(amount * 100) / 100,
     displayCurrency: currency,
-    rateSource: 'Local preview',
-    rateDate: null,
+    rateSource: original===currency?'No conversion needed':'Illustrative demo rate',
+    rateDate: original===currency?null:sampleRateDate,
     combinedAvailable: true,
     subtotals: amount === null ? {} : { [currency]: Math.round(amount * 100) / 100 },
   };
@@ -94,7 +100,7 @@ function computeTotals(txs: Row<Transaction>[], month: string, currency: Currenc
   const catSums: Record<string, number> = {};
   for (const row of txs) {
     if (!row.data.date.startsWith(month)) continue;
-    const amt = Number(row.data.amount) || 0;
+    const amt = convert(Number(row.data.amount) || 0,row.data.currency,currency);
     if (row.data.kind === 'INCOME') income += amt;
     else {
       expenses += amt;
@@ -102,14 +108,14 @@ function computeTotals(txs: Row<Transaction>[], month: string, currency: Currenc
       catSums[cat] = (catSums[cat] || 0) + amt;
     }
   }
-  for (const [k, v] of Object.entries(catSums)) categories[k] = mkMoney(v, currency);
+  for (const [k, v] of Object.entries(catSums)) categories[k] = mkMoney(v, currency, 'INR');
   const net = income - expenses;
   return {
     month,
-    income: mkMoney(income, currency),
-    expenses: mkMoney(expenses, currency),
-    net: mkMoney(net, currency),
-    balance: mkMoney(net, currency),
+    income: mkMoney(income, currency, 'INR'),
+    expenses: mkMoney(expenses, currency, 'INR'),
+    net: mkMoney(net, currency, 'INR'),
+    balance: mkMoney(net, currency, 'INR'),
     categories,
   };
 }
@@ -142,25 +148,25 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
 
   const budgets = budgetsRaw.map((b) => {
     const name = String(b.data.name || 'Other');
-    const limit = Number(b.data.amount) || 0;
+    const limit = convert(Number(b.data.amount) || 0,'INR',currency);
     const spent = selected.categories[name]?.amount || 0;
     const ratio = limit > 0 ? spent / limit : 0;
     const threshold = (Number(b.data.threshold) || 80) / 100;
-    return { id: b.id, name, spent: mkMoney(spent, currency), limit: mkMoney(limit, currency), ratio, alert: ratio >= threshold };
+    return { id: b.id, name, spent: mkMoney(spent, currency), limit: mkMoney(limit, currency, 'INR'), ratio, alert: ratio >= threshold };
   });
   const budgetAlerts = budgets.filter((b) => b.alert).map((b) => ({ name: b.name, ratio: b.ratio }));
 
   const debts = [...loansRaw, ...cardsRaw].map((l) => {
     const principal = Number(l.data.amount) || 0;
-    const rate = (Number(l.data.rate) || 8) / 1200;
+    const rate = Number(l.data.rate ?? 8) / 1200;
     const months = Number(l.data.months) || 60;
     const payment = Number(l.data.payment) || (rate > 0 ? (principal * rate) / (1 - Math.pow(1 + rate, -months)) : principal / months);
     return {
       id: l.id,
       name: String(l.data.name || 'Debt'),
       monthlyPaymentInr: payment,
-      amount: mkMoney(principal, currency),
-      payment: mkMoney(payment, currency),
+      amount: mkMoney(convert(principal,'INR',currency),currency,'INR'),
+      payment: mkMoney(convert(payment,'INR',currency),currency,'INR'),
       date: String(l.data.date || `${month}-28`),
     };
   });
@@ -179,9 +185,9 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     return {
       id: g.id,
       name: String(g.data.name || 'Goal'),
-      saved: mkMoney(saved, currency),
-      amount: mkMoney(amount, currency),
-      remaining: mkMoney(remaining, currency),
+      saved: mkMoney(convert(saved,'INR',currency),currency,'INR'),
+      amount: mkMoney(convert(amount,'INR',currency),currency,'INR'),
+      remaining: mkMoney(convert(remaining,'INR',currency),currency,'INR'),
       progress,
       projectedMonth: monthsLeft !== null ? shiftMonth(month, monthsLeft) : null,
     };
@@ -191,7 +197,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     const value = (Number(t.data.amount) || 0) * (Number(t.data.qty) || 1);
     return {
       name: String(t.data.name || 'Holding'),
-      displayedMarketValue: mkMoney(value, currency),
+      displayedMarketValue: mkMoney(convert(value,'INR',currency),currency,'INR'),
       displayedUnrealized: mkMoney(0, currency),
     };
   });
@@ -201,9 +207,10 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
   return {
     displayCurrency: currency,
     combinedAvailable: true,
-    incomeInr: computeTotals(txs.filter(row => row.data.currency === 'INR'), month, 'INR').income,
-    expensesInr: computeTotals(txs.filter(row => row.data.currency === 'INR'), month, 'INR').expenses,
-    transactionAmounts: Object.fromEntries(txs.map(row => [row.id, mkMoney(row.data.amount, currency)])),
+    incomeInr: computeTotals(txs, month, 'INR').income,
+    expensesInr: computeTotals(txs, month, 'INR').expenses,
+    transactionAmounts: Object.fromEntries(txs.map(row => [row.id, mkMoney(convert(row.data.amount,row.data.currency,currency),currency,row.data.currency)])),
+    balanceInr: mkMoney(convert(cumulative,currency,'INR'),'INR',currency),
     selected,
     previous,
     balanceSeries,
@@ -248,6 +255,31 @@ function makeGrant(user: StoredUser): Grant {
   currentUser = user;
   sessionStorage.setItem('ww-sb-uid', user.id);
   return { accessToken: `sb-${user.id}-${sessionId}`, expiresIn: 3600, sessionId };
+}
+
+const transactionKey=(x:Omit<Transaction,'category'>)=>JSON.stringify([x.date,x.description.trim(),x.amount,x.currency,x.kind]);
+
+function csvPreview(text:string,existing:Row<Transaction>[]) {
+ const [header,...lines]=csvParse(text.replace(/^\uFEFF/,''));
+ const columns=header?.map(x=>x.trim().toLowerCase())??[];
+ const dateColumn=columns.indexOf('date'),descriptionColumn=columns.indexOf('description'),amountColumn=columns.indexOf('amount'),currencyColumn=columns.indexOf('currency');
+ if([dateColumn,descriptionColumn,amountColumn,currencyColumn].includes(-1)||lines.length>500)return null;
+ const known=new Set(existing.map(x=>transactionKey(x.data)));
+ const seen=new Set<string>(),entries:Omit<Transaction,'category'>[]=[],invalid:number[]=[];
+ const rows=lines.map((cols,index)=>{
+  const line=index+2,date=(cols[dateColumn]??'').trim(),description=(cols[descriptionColumn]??'').trim();
+  const rawAmount=(cols[amountColumn]??'').trim(),amount=Number(rawAmount),currency=(cols[currencyColumn]??'').trim().toUpperCase() as Currency;
+  const dateTime=Date.parse(date+'T00:00:00Z');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(dateTime)||new Date(dateTime).toISOString().slice(0,10)!==date||!description||description.length>120||!/^[-+]?\d+(?:\.\d{1,2})?$/.test(rawAmount)||!Number.isFinite(amount)||!amount||!Object.hasOwn(sampleRates,currency)){
+   invalid.push(line);return {line,entryIndex:null,reason:'INVALID_ROW'};
+  }
+  const entry:Omit<Transaction,'category'>={date,description,amount:Math.abs(amount),currency,kind:amount<0?'EXPENSE':'INCOME'};
+  const key=transactionKey(entry),entryIndex=entries.push(entry)-1;
+  const reason=known.has(key)?'DUPLICATE_EXISTING':seen.has(key)?'DUPLICATE_IN_FILE':'VALID';
+  seen.add(key);
+  return {line,entryIndex,reason};
+ });
+ return {entries,invalid,rows};
 }
 
 export async function handleLocalSandbox(url: URL, method: string, rawBody: BodyInit | null): Promise<Response> {
@@ -414,8 +446,17 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
       netWorth: Money;
       debtTotal: Money;
     };
-    const answer = `Local preview summary for ${month}: income ${d.selected.income.amount ?? 0} ${user.currency}, expenses ${d.selected.expenses.amount ?? 0} ${user.currency}, ledger balance ${d.selected.balance.amount ?? 0} ${user.currency}, net worth ${d.netWorth.amount ?? 0} ${user.currency}, and debt ${d.debtTotal.amount ?? 0} ${user.currency}.`;
-    return ok({ answer, provider: 'sample-ledger', retrievalMode: 'browser', verifiedCitations: [], calculationTable: [] });
+    const t=i18next.getFixedT(user.language);
+    const summary=[
+      {label:'Income',value:d.selected.income},
+      {label:'Expenses',value:d.selected.expenses},
+      {label:'Balance',value:d.selected.balance},
+      {label:'Outstanding',value:d.debtTotal},
+    ];
+    const question=String(body.question??'').trim().toLocaleLowerCase(user.language);
+    const matching=summary.find(({label})=>[label,t(label)].some(x=>x.toLocaleLowerCase(user.language)===question));
+    const date=new Intl.DateTimeFormat(user.language,{month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(month+'-01T00:00:00Z'));
+    return ok({answer:t(matching?.label??'Overview')+' · '+date,provider:'sample-ledger',retrievalMode:'browser',verifiedCitations:[],calculationTable:matching?[matching]:summary});
   }
 
   if (path === '/api/v1/transactions' && method === 'GET') {
@@ -440,6 +481,34 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
       return b.data.date.localeCompare(a.data.date);
     });
     return ok({ items, nextCursor: null });
+  }
+
+  if(path==='/api/v1/statements/preview'&&method==='POST'){
+    const file=rawBody instanceof FormData?rawBody.get('file'):null;
+    if(!(file instanceof File)||!file.name.toLowerCase().endsWith('.csv')||file.size>2_000_000)return makeProblem(400,'INVALID_STATEMENT','Choose a CSV file under 2 MB.');
+    const existing=(getStore(user.id).transactions||[]) as Row<Transaction>[];
+    const preview=csvPreview(await file.text(),existing);
+    return preview?ok(preview):makeProblem(400,'INVALID_STATEMENT','Use date, description, amount and currency columns and at most 500 rows.');
+  }
+
+  if(path==='/api/ledger'&&method==='POST'){
+    const store=getStore(user.id),existing=(store.transactions||[]) as Row<Transaction>[];
+    if(body.shared||!Array.isArray(body.rows)||body.rows.length>500)return makeProblem(400,'INVALID_STATEMENT','Import up to 500 rows into your personal ledger.');
+    const known=new Set(existing.map(row=>transactionKey(row.data))),created:Row<Transaction>[]=[];
+    const now=new Date().toISOString();
+    for(const row of body.rows as {entry:Omit<Transaction,'category'>;category:Transaction['category']}[]){
+      if(!row?.entry||!Number.isFinite(row.entry.amount)||row.entry.amount<=0||
+       !Object.hasOwn(sampleRates,row.entry.currency)||!['INCOME','EXPENSE'].includes(row.entry.kind)||
+       typeof row.entry.description!=='string'||typeof row.entry.date!=='string')return makeProblem(400,'INVALID_STATEMENT','Check the imported rows.');
+      const key=transactionKey(row.entry);
+      if(known.has(key))continue;
+      known.add(key);
+      const category=row.category==='Auto'?(row.entry.kind==='INCOME'?'Income':'Other'):row.category;
+      created.push({id:crypto.randomUUID(),ownerId:user.id,family:null,version:1,createdAt:now,updatedAt:now,data:{...row.entry,category}});
+    }
+    store.transactions=[...created,...existing];
+    saveStore(user.id,store);
+    return ok({added:created.length},201);
   }
 
   // Generic CRUD for /api/v1/:resource[/:id[/scope]]

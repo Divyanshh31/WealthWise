@@ -4,14 +4,8 @@ import type {Workspace} from '../pages/Layout';
 import {fmt,Card} from './ui';
 import {scenarios,projection,future,emi,type Plan} from './planning';
 
-export function vault(w:Workspace,feature:string){
- return ['ww-cache:studio',w.family.me,w.scope,w.scope==='family'?w.family.family:'',feature].join(':')
-}
-export function useStored<T>(key:string,fallback:T,storage:Storage=sessionStorage){
- const [state,setState]=useState<T>(()=>{try{return JSON.parse(storage.getItem(key)??'null')??fallback}catch{return fallback}});
- function save(next:T){setState(next);try{storage.setItem(key,JSON.stringify(next))}catch{ /* Private browsing can block storage. */ }}
- return [state,save] as const
-}
+import {useStored,vault} from './workspaceStorage';
+
 type Props={w:Workspace};
 const controls:[keyof Plan,string,number,number][]=[
  ['income','Monthly income',500000,1000],['expenses','Living costs',300000,500],['payments','Existing payments',200000,500],
@@ -22,26 +16,26 @@ const controls:[keyof Plan,string,number,number][]=[
 export function Twin({w}:Props){
  const {t}=useTranslation();
  const d=w.dashboard as any;
- const start:Plan={income:d.incomeInr?.amount??0,expenses:d.expensesInr?.amount??0,payments:d.debts.reduce((s:number,x:{monthlyPaymentInr:number})=>s+(x.monthlyPaymentInr??0),0),balance:d.displayCurrency==='INR'?d.selected.balance.amount??0:0,years:10,invest:0,rate:8,loan:0,apr:9,term:60,cost:0,loss:0,duration:0,raise:0};
+ const start:Plan={income:d.incomeInr?.amount??0,expenses:d.expensesInr?.amount??0,payments:d.debts.reduce((s:number,x:{monthlyPaymentInr:number})=>s+(x.monthlyPaymentInr??0),0),balance:d.balanceInr?.amount??(d.displayCurrency==='INR'?d.selected.balance.amount??0:0),years:10,invest:0,rate:8,loan:0,apr:9,term:60,cost:0,loss:0,duration:0,raise:0};
  const [p,set]=useState(start),[name,title]=useState('My plan');
  const [saved,save]=useStored<{name:string;plan:Plan}[]>(vault(w,'twin:'+w.month),[]);
  const [compare,select]=useState(-1);
- const run=projection(p),other=saved[compare]?projection(saved[compare].plan):null;
+ const run=projection(p,start),other=saved[compare]?projection(saved[compare].plan,start):null;
  const graph=run.points.map((x,i)=>({...x,comparison:other?.points[i]?.scenario}));
  const money=(v:number)=>fmt(Math.round(v),'INR',w.account.language);
  const setValue=(k:keyof Plan,n:number)=>set({...p,[k]:Math.max(k==='years'||k==='term'?1:0,n)});
  return <Card className="studio twin">
-  <div className="studio-heading"><div><small>WEALTH TWIN · INR</small><h2>Explore your next move</h2></div>
+  <div className="studio-heading"><div><small>WEALTH TWIN · INR</small><h2>{t('Compare scenarios')}</h2></div>
   <button onClick={()=>{set(start);title('My plan');select(-1)}}>{t('Reset')}</button></div>
   <div className="chips">{Object.entries(scenarios).map(([label,patch])=><button key={label} aria-pressed={label===name} onClick={()=>{title(label);set({...start,...patch,...(['Job loss','Early retirement'].includes(label)?{loss:start.income}:{})})}}>{label}</button>)}</div>
-  <p className="muted">Illustrative presets. Edit any figure before comparing. Liquid cash plus SIP value, excluding purchased assets, taxes, inflation and outstanding principal. Existing payments stay fixed. Negative cash is an unfunded shortfall.</p>
-  {(!d.combinedAvailable||d.displayCurrency!=='INR')&&<p className="notice">Check starting values. Unavailable INR inputs start at zero.</p>}
+  <p className="muted">The baseline uses the workspace balances and payments when opened. The plan reflects your edits. Both show liquid cash plus SIP value, excluding assets bought, taxes, inflation, and outstanding principal. Negative cash is an unfunded shortfall.</p>
+  {(!d.combinedAvailable||(d.displayCurrency!=='INR'&&d.balanceInr?.amount==null))&&<p className="notice">Check starting values. Unavailable INR inputs start at zero.</p>}
   <div className="twin-layout"><div className="controls">
    <label>Starting cash (₹)<input type="number" value={p.balance} onChange={e=>set({...p,balance:Number(e.target.value)})}/></label>
    {controls.map(([k,label,max,step])=><label key={k}>{t(label)}<input type="number" min={k==='term'||k==='years'?1:0} max={max} step="any" value={p[k]} onChange={e=>{const n=Number(e.target.value);setValue(k,['term','years','duration'].includes(k)?Math.min(max,Math.floor(n)):k==='apr'||k==='rate'?Math.min(max,n):Math.min(1e10,n))}}/>
     <input type="range" aria-label={label+' slider'} min={k==='term'||k==='years'?1:0} max={Math.max(max,p[k])} step={step} value={p[k]} onChange={e=>setValue(k,+e.target.value)}/></label>)}
   </div><div className="plot">
-   <div className="scoreline"><div>Year {p.years} · plan<strong>{money(run.end.scenario)}</strong></div><div>Baseline<strong>{money(run.end.baseline)}</strong></div><div>New EMI<strong>{money(run.payment)}</strong></div></div>
+   <div className="scoreline"><div>Year {p.years} · plan<strong>{money(run.end.scenario)}</strong></div><div>Baseline<strong>{money(run.end.baseline)}</strong></div><div>{t('Difference')}<strong>{money(run.end.scenario-run.end.baseline)}</strong></div><div>New EMI<strong>{money(run.payment)}</strong></div></div>
    <ResponsiveContainer width="100%" height={270}><LineChart data={graph} margin={{left:4,right:14,top:18}}>
     <CartesianGrid stroke="var(--line)" vertical={false}/><XAxis dataKey="year" stroke="var(--muted)"/><YAxis width={68} tickFormatter={n=>Intl.NumberFormat('en-IN',{notation:'compact'}).format(n)} stroke="var(--muted)"/>
     <Tooltip formatter={(v:number)=>money(v)} contentStyle={{background:'var(--card)',borderRadius:12}} labelFormatter={n=>'Year '+n}/>

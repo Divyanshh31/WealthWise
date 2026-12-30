@@ -34,6 +34,10 @@ public class Documents {
         }
         audit.log(user,"DOCUMENT_UPLOADED",doc);
     }
+    public DocumentRepository.Excerpt excerpt(UUID user,boolean shared,UUID id){
+        return repo.excerpt(scope.scope(user,shared,false),id).orElseThrow(()->new Problems.Failure(404,"DOCUMENT_NOT_FOUND"));
+    }
+
     @Transactional public void forget(UUID user,boolean shared,String name){
         var s=scope.scope(user,shared,true);
         for(var row:repo.pages(s))if(row.get("owner_id").equals(user)&&((com.fasterxml.jackson.databind.JsonNode)row.get("data")).path("name").asText().equals(name)){

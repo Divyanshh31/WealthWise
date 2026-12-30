@@ -62,6 +62,11 @@ class Phase3Test {
             .andExpect(status().isOk()).andExpect(jsonPath("$.provider").value("extractive")).andExpect(jsonPath("$.verifiedCitations[0].document").value("shared.txt"))
             .andExpect(jsonPath("$.verifiedCitations[0].quote").value("The prepayment penalty is 2 percent.")).andExpect(jsonPath("$.hits.length()").value(1))
             .andExpect(jsonPath("$.insufficientEvidence").value(false));
+        var sharedChunk=db.queryForObject("select c.id from document_chunks c join documents d on c.document_id=d.id where d.owner_id=? and d.name='shared.txt'",UUID.class,owner.id);
+        api.perform(get("/api/v1/documents/excerpts/"+sharedChunk).param("scope","family").header("Authorization",member.auth))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.document").value("shared.txt")).andExpect(jsonPath("$.page").value(1));
+        api.perform(get("/api/v1/documents/excerpts/"+sharedChunk).header("Authorization",member.auth)).andExpect(status().isNotFound());
+        api.perform(get("/api/v1/documents/excerpts/"+sharedChunk).param("scope","family").header("Authorization",outsider.auth)).andExpect(status().isForbidden());
         api.perform(post("/api/v1/assistant/ask").param("scope","family").header("Authorization",outsider.auth).contentType("application/json").content(ask("What is the prepayment penalty?"))).andExpect(status().isForbidden());
         api.perform(post("/api/v1/assistant/ask").header("Authorization",outsider.auth).contentType("application/json").content(ask("What is the prepayment penalty?"))).andExpect(status().isOk()).andExpect(jsonPath("$.insufficientEvidence").value(true));
         db.update("insert into ledger(id,owner_id,family,description,amount,currency,kind,booked_on,category) values(?,?,?,?,?,'INR','EXPENSE',?,'Food')",UUID.randomUUID(),owner.id,f,"Shared sample",100,LocalDate.parse("2026-12-24"));

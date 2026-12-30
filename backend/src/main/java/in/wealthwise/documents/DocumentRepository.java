@@ -27,6 +27,12 @@ public class DocumentRepository {
             return Map.<String,Object>of("id",r.getObject("id",UUID.class),"owner_id",r.getObject("owner_id",UUID.class),"kind","page","data",data);
         },s.args());
     }
+    public record Excerpt(String document,int page,String text){}
+    public Optional<Excerpt> excerpt(ScopeAccess.Scope s,UUID chunkId){
+        return db.query(SELECT+JOIN+filter(s)+" and c.id=?",
+            (r,i)->new Excerpt(r.getString("name"),r.getInt("page"),r.getString("text")),s.args(chunkId)).stream().findFirst();
+    }
+
     public void lockOwner(UUID owner){db.queryForObject("select id from accounts where id=? for update",UUID.class,owner);}
     public long storedChars(UUID owner){return db.queryForObject("select coalesce(sum(length(text)),0) from document_chunks where owner_id=?",Long.class,owner);}
     public UUID create(ScopeAccess.Scope s,String name){UUID doc=UUID.randomUUID();db.update("insert into documents(id,owner_id,family,name) values(?,?,?,?)",doc,s.owner(),s.family(),name);return doc;}

@@ -20,32 +20,33 @@ export function ProductTour(){
  const [chapter,setChapter]=useState(0),[failed,setFailed]=useState(false);
  const [duration,setDuration]=useState(0);
  const reduced=useReducedMotion();
- const play=()=>{void video.current?.play().catch(()=>setPaused(true))};
+ const play=()=>{if(video.current){video.current.dataset.tourRequested='true';void video.current.play().catch(()=>setPaused(true))}};
  useEffect(()=>{
   const el=video.current;
   if(!el)return;
   if(reduced){el.pause();return}
-  if(motionBusy())document.addEventListener('ww:motion-idle',play,{once:true});
-  else play();
+  if(!('IntersectionObserver' in window)){if(motionBusy())document.addEventListener('ww:motion-idle',play,{once:true});else play();}
   return ()=>document.removeEventListener('ww:motion-idle',play);
  },[reduced]);
  useEffect(()=>{
   const el=video.current;
   if(!el)return;
-  let resume=false,visible=true;
+  let resume=false,visible=false,started=false;
   const sync=()=>{
    if(document.hidden||!visible){
     if(!el.paused){resume=true;el.pause()}
-   }else if(resume){resume=false;play()}
+   }else if(resume||(!started&&!reduced&&!el.dataset.tourRequested)){
+    resume=false;started=true;play();
+   }
   };
   const observer=window.IntersectionObserver?new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}):null;
   observer?.observe(el);
   document.addEventListener('visibilitychange',sync);
   return ()=>{observer?.disconnect();document.removeEventListener('visibilitychange',sync);el.pause()};
- },[]);
+ },[reduced]);
  return <section id="tour" className="tour-player" aria-label={t('Feature tour')}>
   <video ref={video} poster="/visual/wealthwise-tutorial-poster.jpg" controls playsInline loop
-   muted={muted} preload={reduced?'none':'metadata'} aria-label={t('Feature tour')}
+   muted={muted} preload="none" aria-label={t('Feature tour')}
    onPause={()=>setPaused(true)} onPlay={()=>setPaused(false)}
    onLoadedMetadata={e=>setDuration(e.currentTarget.duration)}
    onTimeUpdate={e=>{

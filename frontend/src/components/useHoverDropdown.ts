@@ -48,6 +48,7 @@ export function useHoverDropdown() {
     hovered: method === 'hover',
     close,
     toggle,
+    show() { cancel(); setMethod('click'); },
     triggerHover: { onPointerEnter: hover, onPointerLeave: leave },
     popupHover: { onPointerEnter: cancel, onPointerLeave: leave, onFocus: cancel, onBlur: closeOnFocusExit },
   };

@@ -15,8 +15,9 @@ function whenIdle(action:()=>void){let cancelled=false;const run=()=>{if(!cancel
 export function BootCurtain(){
  useEffect(()=>{
   const el=document.getElementById('ww-boot');if(!el){busy(false);return}
-  let timer=0,finish=0,first=0,second=0;const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const reveal=()=>{el.classList.add('is-opening');finish=window.setTimeout(()=>{el.remove();busy(false)},reduce?310:700)};
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();busy(false);return}
+  let timer=0,finish=0,first=0,second=0;
+  const reveal=()=>{el.classList.add('is-opening');finish=window.setTimeout(()=>{el.remove();busy(false)},700)};
   const started=performance.now();let previous=0,stable=0,readySince=0;
   const waitForPaint=(now:number)=>{
    const hasPage=!!document.querySelector('main#main')&&(!document.fonts||document.fonts.status==='loaded');if(hasPage&&!readySince)readySince=now;if(!hasPage)readySince=0;

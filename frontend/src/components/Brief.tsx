@@ -61,7 +61,7 @@ export function Breakdown({topic,d,language,initialCut=10}:{topic:Topic;d:Snapsh
    break;
   case 'budget':
    headings=[t('Category'),t('Total spent'),t('Monthly limits')];
-   d.budgets.forEach(b=>rows.push([t(b.name)+(b.alert?' · '+t('Budget alert'):''),amount(b.spent),amount(b.limit),b.ratio??undefined]));
+   [...d.budgets].sort((a,b)=>(b.ratio??-1)-(a.ratio??-1)).forEach(b=>rows.push([t(b.name)+(b.alert?' · '+t('Budget alert'):''),amount(b.spent),amount(b.limit),b.ratio??undefined]));
    break;
   case 'holdings':
    headings=[t('Symbol'),t('Market value'),t('Unrealized')];
