@@ -172,6 +172,9 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
   });
   const debtTotal = debts.reduce((s, d) => s + (d.amount.amount || 0), 0);
   const debtPayments = debts.reduce((s, d) => s + (d.payment.amount || 0), 0);
+  const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Kolkata'});
+  const horizon=new Date(Date.parse(today+'T00:00:00Z')+30*86400000).toISOString().slice(0,10);
+  const upcomingDues=debts.filter(debt=>debt.date>=today&&debt.date<=horizon);
   const freeCashFlow = selNet - debtPayments;
   const debtToIncome = (selected.income.amount || 0) > 0 ? debtPayments / (selected.income.amount || 1) : null;
 
@@ -217,7 +220,7 @@ function computeDashboard(uid: string, currency: Currency, month: string, period
     netWorth: mkMoney(netWorth, currency),
     netChangeRatio,
     budgetAlerts,
-    upcomingDues: debts,
+    upcomingDues,
     budgets,
     debts,
     goals,
