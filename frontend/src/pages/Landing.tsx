@@ -1,5 +1,5 @@
 import {useTranslation} from 'react-i18next';
-import { CopperArt } from '../components/CopperArt';
+import { GoaPortal } from '../components/GoaPortal';
 import { BrandWordmark } from '../components/BrandWordmark';
 import { type MouseEvent, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
@@ -35,27 +35,6 @@ const pillars = [
   },
 ];
 
-const scenes = [
-  {
-    title: 'Monthly spending',
-    amount: '₹34,515',
-    detail: 'Housing and groceries lead this month’s recorded spend.',
-    bars: [32, 46, 38, 64, 56, 82],
-  },
-  {
-    title: 'Emergency fund',
-    amount: '₹72,000',
-    detail: 'Saved toward a ₹1,00,000 personal milestone.',
-    bars: [14, 24, 39, 49, 63, 72],
-  },
-  {
-    title: 'Loan balance',
-    amount: '₹2,40,000',
-    detail: 'Projected principal drops steadily with each repayment.',
-    bars: [92, 83, 77, 65, 57, 50],
-  },
-];
-
 const preview = import.meta.env.MODE === 'showcase';
 
 export function LandingPage({
@@ -68,7 +47,6 @@ export function LandingPage({
   start: string;
 }) {
   const resume = useLocation().state?.resume as string | undefined;
-  const [scene, setScene] = useState(0);
   const menu = useHoverDropdown();
   const menuOpen = menu.open;
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -83,10 +61,6 @@ export function LandingPage({
       event.preventDefault();
       runViewTransition(() => navigate(to), focusSelector);
     };
-  }
-
-  function stepScene(delta: number) {
-    runViewTransition(() => setScene((current) => (current + delta + scenes.length) % scenes.length));
   }
 
   async function demo(category?: string) {
@@ -114,7 +88,6 @@ export function LandingPage({
   }
 
   const open = () => runViewTransition(() => navigate(authenticated ? start : '/?auth=signin'), 'main h1');
-  const active = scenes[scene];
 
   return (
     <div className="landing-shell landing-redesign">
@@ -218,30 +191,7 @@ export function LandingPage({
             <ErrorText error={error} />
           </div>
 
-          <figure className="poster-stage" aria-label="Interactive finance preview">
-            <div className="poster-backdrop" aria-hidden="true">
-              <CopperArt />
-            </div>
-            <div className="finance-scene" data-scene={scene}>
-              <span className="scene-kicker">Sample ledger</span>
-              <h2>{active.title}</h2>
-              <strong>{active.amount}</strong>
-              <div className="finance-bars" aria-hidden="true">
-                {active.bars.map((height, index) => (
-                  <i key={`${scene}-${index}`} style={{ height: `${height}%`, animationDelay: `${index * 40}ms` }} />
-                ))}
-              </div>
-              <p>{active.detail}</p>
-              {scene===0&&<button type="button" className="sample-budget-link" disabled={busy} onClick={()=>authenticated?navigate('/transactions',{state:{category:'Food'}}):void demo('Food')}>Food budget at 97% · Review spending</button>}
-            </div>
-            <figcaption className="poster-controls">
-              <button type="button" onClick={() => stepScene(-1)} aria-label="Previous finance example">←</button>
-              <span aria-live="polite">
-                {active.title} · <em>{String(scene + 1).padStart(2, '0')} / {String(scenes.length).padStart(2, '0')}</em>
-              </span>
-              <button type="button" onClick={() => stepScene(1)} aria-label="Next finance example">→</button>
-            </figcaption>
-          </figure>
+          <GoaPortal />
         </section>
 
         <section id="how-it-works" className="minimal-tour-band homepage-bento landing-reveal" tabIndex={-1} aria-labelledby="walkthrough-heading">

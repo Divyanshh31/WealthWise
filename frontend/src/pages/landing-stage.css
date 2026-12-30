@@ -1405,3 +1405,47 @@ html[data-theme='dark'] .landing-redesign .homepage-reveal-footer {
 }
 .copper-art[data-webgl='true'] .copper-art-canvas { opacity: 1; }
 .copper-art[data-webgl='true'] .copper-art-fallback { opacity: 0; }
+
+.homepage-portal {
+  position: relative;
+  align-self: center;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+}
+
+.homepage-portal-video {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 980 / 854;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent),
+    linear-gradient(to bottom, transparent, #000 8%, #000 90%, transparent);
+  mask-composite: intersect;
+}
+
+.homepage-portal-control {
+  min-height: 44px;
+  margin-top: -8px;
+  position: relative;
+  padding: 0 14px;
+  border: 1px solid var(--home-line);
+  border-radius: 999px;
+  background: var(--home-control);
+  color: var(--home-ink);
+  font: inherit;
+  font-size: .78rem;
+  font-weight: 670;
+  cursor: pointer;
+}
+
+.homepage-portal-control:focus-visible {
+  outline: 2px solid var(--home-accent);
+  outline-offset: 3px;
+}
+
+@media (max-width: 960px) {
+  .homepage-portal { max-width: 640px; justify-self: center; }
+}
