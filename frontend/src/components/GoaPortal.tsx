@@ -10,7 +10,6 @@ export function GoaPortal() {
   const player = useRef<HTMLVideoElement>(null);
   const [requested, setRequested] = useState(false);
   const [playing, setPlaying] = useState(false);
-  const [ended, setEnded] = useState(false);
   const [failed, setFailed] = useState(false);
   const [visible, setVisible] = useState(false);
   const asset = `/visual/goa-portal-${theme}`;
@@ -37,13 +36,13 @@ export function GoaPortal() {
 
   useEffect(() => {
     const video = player.current;
-    if (!video || ended || failed) return;
+    if (!video || failed) return;
     if (requested && visible) {
       void video.play().catch(() => {});
     } else {
       video.pause();
     }
-  }, [requested, visible, ended, failed, theme]);
+  }, [requested, visible, failed, theme]);
 
   function togglePlayback() {
     const video = player.current;
@@ -53,8 +52,6 @@ export function GoaPortal() {
       video.pause();
       return;
     }
-    if (video.ended) video.currentTime = 0;
-    setEnded(false);
     setRequested(true);
     void video.play().catch(() => setRequested(false));
   }
@@ -70,17 +67,11 @@ export function GoaPortal() {
         height={854}
         preload="none"
         muted
+        loop
         playsInline
         aria-hidden="true"
-        onLoadedMetadata={(event) => {
-          if (ended) event.currentTarget.currentTime = event.currentTarget.duration;
-        }}
         onPlay={() => setPlaying(true)}
         onPause={() => setPlaying(false)}
-        onEnded={() => {
-          setPlaying(false);
-          setEnded(true);
-        }}
         onError={() => {
           setPlaying(false);
           setFailed(true);
@@ -88,7 +79,7 @@ export function GoaPortal() {
       />
       {!failed && (
         <button type="button" className="homepage-portal-control" onClick={togglePlayback}>
-          {playing ? 'Pause animation' : ended ? 'Replay animation' : 'Play animation'}
+          {playing ? 'Pause animation' : 'Play animation'}
         </button>
       )}
     </figure>
