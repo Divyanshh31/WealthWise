@@ -353,7 +353,7 @@ export async function handleLocalSandbox(url: URL, method: string, rawBody: Body
   if (path === '/api/v1/notifications') {
     const notice: Notice = {
       id: 'sandbox-welcome',
-      subject: 'Local browser preview active',
+      subject: 'Data stored in this browser',
       body: 'No backend server is connected. Accounts and records are stored locally in this browser with fictional data.',
       type: 'info',
       created_at: new Date().toISOString(),

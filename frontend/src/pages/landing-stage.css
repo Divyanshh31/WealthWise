@@ -163,26 +163,6 @@ main#main.minimal-main {
   z-index: 1;
 }
 
-.launch-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--blue);
-  margin-bottom: 20px;
-}
-
-.launch-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--swatch-coral);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--swatch-blush) 45%, transparent);
-}
-
 .minimal-hero h1 {
   margin: 0 0 22px;
   max-width: 12ch;
@@ -217,11 +197,6 @@ main#main.minimal-main {
 
 html[data-theme='dark'] .minimal-hero h1 em::after {
   background: #e3651d;
-}
-
-html[data-theme='dark'] .launch-dot {
-  background: #e3651d;
-  box-shadow: 0 0 0 4px #750e2188;
 }
 
 .minimal-hero-copy > p {
@@ -762,10 +737,6 @@ html[data-theme='dark'] .launch-disclosure {
 
 /* Reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .launch-dot {
-    animation: none;
-  }
-
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*) {
@@ -906,7 +877,6 @@ html[data-theme='dark'] .launch-disclosure {
 }
 :root .landing-redesign .minimal-hero h1 em { color: var(--home-accent); font-style: normal; }
 :root .landing-redesign .minimal-hero-copy p,
-:root .landing-redesign .launch-eyebrow,
 :root .landing-redesign .minimal-secondary,
 :root .landing-redesign .tour-resume { color: var(--home-muted); }
 :root .landing-redesign .minimal-primary {
@@ -1019,7 +989,6 @@ html[data-theme='dark'] .landing-redesign {
   filter: brightness(.94);
 }
 :root .landing-redesign .minimal-hero h1 em::after { content: none; }
-:root .landing-redesign .launch-dot { background: var(--home-accent); box-shadow: none; }
 :root .landing-redesign .finance-scene h2,
 :root .landing-redesign .finance-scene strong,
 :root .landing-redesign .pillar-item h3,

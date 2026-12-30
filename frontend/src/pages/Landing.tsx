@@ -171,10 +171,6 @@ export function LandingPage({
       <main id="main" className="minimal-main">
         <section className="minimal-hero" aria-label="Introducing WealthWise AI">
           <div className="minimal-hero-copy">
-            <span className="launch-eyebrow">
-              <i className="launch-dot" aria-hidden="true" />
-              Sample workspace
-            </span>
             <h1 aria-label="Know what you have left after bills.">
               <StaggerText lines={[['Know what'], ['you have left'], [<em>after bills.</em>]]} />
             </h1>

@@ -7,7 +7,6 @@ import {Outlet,NavLink,useLocation,useNavigate,useSearchParams,useOutletContext}
 import {useQuery,useQueryClient} from '@tanstack/react-query';
 import {useTranslation} from 'react-i18next';
 import {api,logout,sessionState} from '../api/client';
-import {isSandboxActive} from '../api/localSandbox';
 import type {Account,Family,Scope,Notice} from '../api/types';
 import {dashboard} from '../api/resources';
 import {Dialog,Loading,ErrorText,useToast} from '../components/ui';
@@ -109,7 +108,7 @@ export function Layout(){
  <button className="icon" aria-label="Notifications" onClick={()=>setBell(true)}><NavIcon name="bell"/>{notices.data?.some(n=>!n.read_at)&&<span className="dot"/>}</button>
  <div className="avatar-wrap" ref={avatarRef}><button ref={avatarButton} className="avatar" aria-label={initials+' Account settings'} aria-expanded={avatarOpen} {...avatarMenu.triggerHover} onClick={avatarMenu.toggle}>{initials}</button>{avatarOpen&&<div className="avatar-fan" {...avatarMenu.popupHover}><small>{user.data.email}</small><button className="mobile-display-trigger" onClick={()=>{avatarMenu.close();setDisplayOpen(true)}}><span className="fan-dot"><NavIcon name="settings"/></span>Display preferences</button><button onClick={()=>jump('settings')}><span className="fan-dot"><NavIcon name="settings"/></span>Account settings</button><button onClick={()=>jump('family')}><span className="fan-dot"><NavIcon name="family"/></span>Family workspace</button><button onClick={()=>{avatarMenu.close();void logout()}}><span className="fan-dot"><NavIcon name="logout"/></span>Sign out account</button></div>}</div></div></header>
  {offline&&<div role="status" className="notice">Offline - current session view only; new transactions may be queued locally.</div>}{warning&&<div role="status" className="notice">Session refresh due soon. Drafts are retained for this session.</div>}
- <main id="main" tabIndex={-1}><div key={'title-'+page} className="page-title"><div className="section-emblem"><NavIcon name={page}/></div><div><span className="eyebrow">{t('Workspace')} / {t(scope==='personal'?'Personal':'Family')} / {pageName}</span><h1><DecodeText text={pageName}/></h1><p>{scope==='family'?fam.data.label:'Your personal finance workspace'}</p></div><div className="date-badge"><span className="live-dot"/>{isSandboxActive()?'Browser preview':'Local session'}</div></div>
+ <main id="main" tabIndex={-1}><div key={'title-'+page} className="page-title"><div className="section-emblem"><NavIcon name={page}/></div><div><span className="eyebrow">{t('Workspace')} / {t(scope==='personal'?'Personal':'Family')} / {pageName}</span><h1><DecodeText text={pageName}/></h1><p>{scope==='family'?fam.data.label:'Your personal finance workspace'}</p></div></div>
  <Desk key={scope+month+fam.data.me} w={workspace} page={page} links={links} suffix={suffix}/>
  <WorkspacePageBoundary key={location.pathname}><RouteReveal key={location.pathname}>
   {!['overview','transactions'].includes(page)&&<Brief key={'brief'+scope+month} page={page} workspace={workspace} suffix={suffix}/>}

@@ -2,7 +2,6 @@
 .workspace .page-title{justify-content:flex-start;gap:16px;align-items:center}
 .page-title>div:nth-child(2),.filter-grid>*,.filter-grid input{min-width:0}
 .filter-grid input{max-width:100%}
-.page-title .date-badge{margin-inline-start:auto}
 .section-emblem,.ai-spark{flex:none}
 .section-emblem{
  width:58px;height:58px;display:grid;place-items:center;border-radius:19px;
